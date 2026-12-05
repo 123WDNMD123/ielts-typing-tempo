@@ -66,7 +66,7 @@ def main():
         shot(page, "01-today-guest")
 
         login(page)
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(3800)
         after = page.evaluate("""() => ({
             name: (document.querySelector('.avatar-btn .who') || {}).textContent || '',
             heading: (document.querySelector('.room-title') || {}).textContent || '',

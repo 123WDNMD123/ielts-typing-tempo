@@ -31,12 +31,20 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/chromium-browser", headless=True,
                               args=["--no-sandbox", "--disable-dev-shm-usage"])
+        # desktop guest
+        gctx = b.new_context(viewport={"width": 1440, "height": 900})
+        gpage = gctx.new_page()
+        gpage.goto(BASE + "/", wait_until="networkidle")
+        gpage.wait_for_timeout(700)
+        shot(gpage, "01-today-guest")
+        gctx.close()
+
         # desktop student
         ctx = b.new_context(viewport={"width": 1440, "height": 900})
         login(ctx)
         page = ctx.new_page()
         page.goto(BASE + "/", wait_until="networkidle")
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(3800)
         shot(page, "02-today-student")
         for label, name in (("训练", "03-practice"), ("素材", "04-library"), ("回想", "05-review"), ("手记", "06-stats")):
             room(page, label)
@@ -165,14 +173,13 @@ def main():
         mpage = mctx.new_page()
         mpage.goto(BASE + "/", wait_until="networkidle")
         mpage.wait_for_timeout(700)
-        shot(mpage, "01-today-guest")
         mpage.click(".mast-tools .btn--primary")
         mpage.wait_for_selector(".dialog.open")
         mpage.fill('input[aria-label="登录账号"]', "student01")
         mpage.fill('input[aria-label="密码"]', "Tempo-2026!")
         mpage.keyboard.press("Enter")
         mpage.wait_for_selector(".avatar-btn", timeout=12000)
-        mpage.wait_for_timeout(700)
+        mpage.wait_for_timeout(3800)
         shot(mpage, "08-mobile-today")
         mpage.click(".dock button:has-text('训练')")
         mpage.wait_for_timeout(650)

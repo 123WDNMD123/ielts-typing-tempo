@@ -1,0 +1,36 @@
+# Tempo · QA 证据
+
+本目录是真实浏览器（Chromium 133 / Playwright 1.65.3）在阿里云 ECS 上对
+<http://47.120.61.237:8200/> 的验收产物。
+
+| 文件 | 说明 |
+|---|---|
+| `01-today-guest.png` | 游客今日页（1440×900） |
+| `02-today-student.png` | 学生今日页：连续 6 天、今日 269 字符、5 个到期复习 |
+| `03-practice.png` | 训练场四模式 |
+| `04-library.png` | 素材馆：78 个分级批次、筛选与开练 |
+| `05-review.png` | 生词本：来源筛选、到期数、清空/重置 |
+| `06-stats.png` | 手记：10 轮练习、1,396 正确字符、最佳 46.4 WPM |
+| `07-settings.png` | 调校侧页：主题色选中态、动效、声音、输入 |
+| `08-mobile-today.png` | 移动端 390×844 今日页 |
+| `09-mobile-practice.png` | 移动端训练场 |
+| `10-stage-daily.png` | 词汇练习舞台（未开始） |
+| `11-word-card.png` | 半专注 + 逐词释义卡（含音标/释义/发音/收藏） |
+| `12-result.png` | 结算：46.4 WPM / 100% / 69 字符 / 18 秒 / 个人最佳 |
+| `13-stats.png` | 保存后手记 |
+| `14-speed-focus.png` | 速度测试：首个按键后计时进入专注模式 |
+| `15-review-front.png` / `16-review-back.png` | SM-2 复习卡正反面，四档间隔预览 |
+| `17-review-summary.png` | 复习总结 |
+| `18-teacher.png` | 教师：班级汇总、排行、学生明细 |
+| `19-admin.png` | 管理员：账号管理与 CSV 导出 |
+| `20-settings-flight.png` | 设置飞行壳首帧（几何误差实测 0px） |
+| `21-focus.png` | 专注模式（打字区几何不变） |
+| `22-share.png` | 分享卡预览 |
+| `23-dark-today.png` / `24-dark-stats.png` | 深色主题（独立配色，非反色） |
+| `25-video-frame.png` | 录屏中的专注打字帧 |
+| `share-card.png` | 1200×675 分享卡原图（不含登录账号） |
+| `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注打字录屏（约 3MB） |
+| `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |
+| `lighthouse.json` | Lighthouse 12 移动端报告：Perf 95 / A11y 100 / BP 100 / SEO 100 |
+
+复现脚本与步骤见仓库 `qa/` 与 [`docs/QA.md`](../QA.md)。

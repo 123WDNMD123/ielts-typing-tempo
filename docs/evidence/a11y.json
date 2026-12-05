@@ -1,0 +1,106 @@
+{
+ "results": [
+  {
+   "case": "a11y.today",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.practice",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.library",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.review",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.stats",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.settings",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.practice-dialog",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.typing-stage",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.focus_order",
+   "ok": true,
+   "detail": {
+    "first": [
+     "回到今日",
+     "今日",
+     "训练",
+     "素材",
+     "回想",
+     "手记",
+     "打开命令面板",
+     "设置",
+     "账户与设置",
+     "练这一句",
+     "换一句",
+     "朗读"
+    ],
+    "skipLink": true
+   }
+  },
+  {
+   "case": "a11y.auth-dialog",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "a11y.mobile-today",
+   "ok": true,
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  }
+ ],
+ "serious": []
+}

@@ -39,7 +39,7 @@ def start_daily(page):
 
 
 def type_word(page, word):
-    page.keyboard.type(word, delay=18)
+    page.keyboard.type(word, delay=235)
     page.wait_for_selector(".word-card", timeout=8000)
 
 

@@ -41,7 +41,7 @@
 
 ## 5. 核心流程（11/11）
 
-- 词汇练习真打 10 个词：每个词完成后出现词卡，Space 继续；结算 WPM >0、准确率、保存状态「已保存 · 刷新个人最佳」；
+- 词汇练习真打 10 个词（235ms/字符）：每个词完成后出现词卡，Space 继续；结算 WPM **45.5**、准确率、保存状态「已保存 · 刷新个人最佳」；
 - API 复核：`records=1`、`mode=daily`；刷新后手记表格仍有 1 行；
 - 速度测试：点击开始后不立即计时；按下第一个键后 HUD 从 `1:00` 变为 `59s`，且进入专注布局；Esc → 离开确认 → 退出；
 - 复习：2 张到期卡，翻面后出现四档间隔，选择「良好」两次，总结「完成 2 个词」；
@@ -56,7 +56,7 @@
 | A→B→A 连切 30 次 | 终态正确，`view-layer=1`，残留=0 |
 | 设置面板飞行 | 首帧矩形误差 **0 / 0 / 0 / 0 px**；落定后飞行壳=0；右侧/顶部/底部接缝 **0 px** |
 | 专注模式 | 首键进入；打字区 rect 变化 **0 px**；`activeElement` 始终 `TEXTAREA`；Esc 退出后仍为输入框 |
-| 帧预算 | 1.2s 内 74 帧（≈61.6fps）；长任务 86 / 60 / 53 ms，均 <100ms |
+| 帧预算 | 1.2s 内 74 帧（≈61.6fps）；长任务 85 / 61 / 53 ms，均 <100ms |
 | 关闭档 | `data-motion=off`，无 `is-entering`，切换后 1 层、无内联样式 |
 | 系统减弱动效 | `prefers-reduced-motion: reduce` → 强制 `data-motion=off` |
 | console | 0 |
@@ -76,12 +76,12 @@
 
 | 类别 | 得分 |
 |---|---|
-| Performance | **97** |
+| Performance | **95** |
 | Accessibility | **100** |
 | Best Practices | **100** |
 | SEO | **100** |
 
-关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
+关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100（最终复测 Performance 95，其余 100）；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
 
 ## 9. 截图清单（docs/evidence）
 
@@ -112,6 +112,8 @@
 | `23-dark-today.png` | 深色今日 |
 | `24-dark-stats.png` | 深色手记 |
 | `share-card.png` | 1200×675 分享卡 |
+| `25-video-frame.png` | 录屏中的专注打字帧 |
+| `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注模式录屏（约 3MB） |
 
 ## 10. 复现命令
 
