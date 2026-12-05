@@ -39,10 +39,10 @@ export function renderStats(ctx) {
 
   const total = summary.total || {};
   const strip = el("div", { class: "summary-strip", "data-stagger": "" },
-    el("div", { class: "summary-cell" }, el("b", { text: String(total.sessions || 0) }), el("span", { text: "累计练习轮次" })),
-    el("div", { class: "summary-cell" }, el("b", { text: fmtInt(total.chars || 0) }), el("span", { text: "累计正确字符" })),
-    el("div", { class: "summary-cell" }, el("b", { text: fmtWpm(total.bestWpm || 0) }), el("span", { text: "个人最佳 WPM" })),
-    el("div", { class: "summary-cell" }, el("b", { text: formatAccuracy(total.avgAcc || 0) }), el("span", { text: "平均准确率" })));
+    el("div", { class: "summary-cell" }, el("b", { text: String(total.sessions || 0), "data-count": String(total.sessions || 0), "data-count-format": "int" }), el("span", { text: "累计练习轮次" })),
+    el("div", { class: "summary-cell" }, el("b", { text: fmtInt(total.chars || 0), "data-count": String(total.chars || 0), "data-count-format": "int" }), el("span", { text: "累计正确字符" })),
+    el("div", { class: "summary-cell" }, el("b", { text: fmtWpm(total.bestWpm || 0), "data-count": String(total.bestWpm || 0), "data-count-format": "wpm" }), el("span", { text: "个人最佳 WPM" })),
+    el("div", { class: "summary-cell" }, el("b", { text: formatAccuracy(total.avgAcc || 0), "data-count": String(total.avgAcc || 0), "data-count-format": "acc" }), el("span", { text: "平均准确率" })));
   room.appendChild(strip);
 
   const grid = el("div", { class: "stats-grid", "data-stagger": "" });

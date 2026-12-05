@@ -1765,3 +1765,38 @@ input[type="range"] { accent-color: var(--accent); }
   background: var(--sheet);
   box-shadow: var(--shadow-3);
 }
+
+/* ---------------------------------------------------- react-bits learnings */
+.rv-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  line-height: inherit;
+}
+.rv-in { display: inline-block; line-height: inherit; }
+
+/* A warm desk-lamp highlight, translated from ReactBits SpotlightCard into
+   paper/ink rather than glass/neon.  Only the wrapper transforms on pointer
+   move, so it stays on the compositor. */
+.paper-lamp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+  background: radial-gradient(circle, rgba(255, 211, 156, 0.26), rgba(255, 211, 156, 0) 64%);
+  transition: opacity var(--t-base) var(--ease);
+}
+[data-theme="dark"] .paper-lamp {
+  background: radial-gradient(circle, rgba(224, 112, 74, 0.22), rgba(224, 112, 74, 0) 64%);
+}
+[data-lamp]:hover .paper-lamp { opacity: 1; }
+[data-lamp] > *:not(.paper-lamp) { position: relative; z-index: 1; }
+[data-motion="off"] .paper-lamp { display: none; }
+@media (prefers-reduced-motion: reduce) { .paper-lamp { display: none; } }

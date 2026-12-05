@@ -4,6 +4,7 @@ import {
   relDay, modeLabel, announce,
 } from "../util.js";
 import { state, isLoggedIn } from "../store.js";
+import motion from "../motion.js";
 import { roomHead, emptyState } from "../parts.js";
 import * as content from "../content.js";
 import { openSession } from "./session.js";
@@ -62,22 +63,23 @@ export function renderToday(ctx) {
 
   /* ---------------------------------------------------------- sentence */
   const sentenceHost = el("div");
-  const sentencePanel = el("section", { class: "panel sentence-sheet", "aria-labelledby": "sentence-title" });
+  const sentencePanel = el("section", { class: "panel sentence-sheet", "aria-labelledby": "sentence-title", "data-lamp": "" });
   function renderSentence() {
     const expr = content.dailySentence(sentenceOffset);
     const wordCount = expr.en.split(/\s+/).length;
     sentencePanel.replaceChildren(
+      el("span", { class: "paper-lamp", "aria-hidden": "true" }),
       el("div", { class: "sheet-meta" },
         el("span", { class: "date-stamp" }, icon("calendar"), "每日一句 · " + (expr.topic || "IELTS")),
         el("span", { text: wordCount + " 词 · 约 20 秒" })),
-      el("h2", { class: "sentence-en", id: "sentence-title" },
+      el("h2", { class: "sentence-en", id: "sentence-title", "data-reveal-text": "" },
         el("span", { class: "mark", text: "「" }),
         expr.en,
         el("span", { class: "mark", text: "」" })),
       el("p", { class: "sentence-zh", id: "sentence-zh", text: expr.zh }),
       el("div", { class: "sentence-actions" },
         el("button", {
-          class: "btn btn--primary", type: "button",
+          class: "btn btn--primary", type: "button", "data-magnet": "",
           on: { click: () => start({ kind: "sentence", expression: expr }, ctx) },
         }, icon("play"), "练这一句"),
         el("button", {
@@ -85,6 +87,12 @@ export function renderToday(ctx) {
           on: { click: () => {
             sentenceOffset += 1;
             renderSentence();
+            if (sentencePanel.isConnected) {
+              delete sentencePanel.dataset.lampBound;
+              motion.revealText(sentencePanel);
+              motion.bindMagnets(sentencePanel);
+              motion.bindLamps(sentencePanel);
+            }
             announce("已换一句");
           } },
         }, icon("shuffle"), "换一句"),

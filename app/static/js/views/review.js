@@ -40,7 +40,7 @@ export function renderReview(ctx) {
         el("div", { class: "due-number", text: String(stateInfo.due) }),
         el("p", { class: "muted", style: { fontSize: "12.5px" }, text: stateInfo.due ? "个词在等你。翻面后按 1–4 自评。" : "今天没有到期的词。可以去练新词，或浏览生词本。" })),
       el("div", { style: { display: "grid", gap: "8px", minWidth: "190px" } },
-        el("button", { class: "btn btn--primary", type: "button", id: "start-review" }, icon("play"), stateInfo.due ? "开始到期复习" : "暂无到期词"),
+        el("button", { class: "btn btn--primary", type: "button", id: "start-review", "data-magnet": "" }, icon("play"), stateInfo.due ? "开始到期复习" : "暂无到期词"),
         el("button", { class: "btn", type: "button", id: "start-browse" }, icon("book"), "浏览背诵（不改排程）"))),
     el("div", { class: "review-stats" },
       el("span", null, "收藏 ", el("b", { text: String(stateInfo.total) })),

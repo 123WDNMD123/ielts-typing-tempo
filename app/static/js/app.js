@@ -306,11 +306,19 @@ async function renderRoute(options) {
       main.appendChild(layer);
       motion.enterStagger(view);
     }
+    enhanceView(view);
     renderMasthead();
     renderDock();
   } finally {
     rendering = false;
   }
+}
+
+function enhanceView(view) {
+  motion.revealText(view);
+  motion.countNumbers(view);
+  motion.bindMagnets(view);
+  motion.bindLamps(view);
 }
 
 /* ------------------------------------------------------------ palette */

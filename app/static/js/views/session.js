@@ -827,13 +827,13 @@ export function openSession(config) {
           el("span", { text: (isSpeed ? "测试报告" : "本轮完成") + " · " + beijingDateLabel() }),
           el("span", { text: model.label })),
         el("div", { class: "result-main" },
-          el("div", { class: "result-wpm", text: fmtWpm(stats.wpm) }, ),
+          el("div", { class: "result-wpm", text: fmtWpm(stats.wpm), "data-count": String(stats.wpm), "data-count-format": "wpm" }, ),
           el("div", { class: "result-unit", text: "WPM · 净输入" }),
           badge),
         el("div", { class: "result-grid" },
-          el("div", { class: "result-cell" }, el("b", { text: formatAccuracy(stats.accuracy) }), el("span", { text: "准确率" })),
-          el("div", { class: "result-cell" }, el("b", { text: String(stats.correct) }), el("span", { text: "正确字符" })),
-          el("div", { class: "result-cell" }, el("b", { text: String(stats.errors) }), el("span", { text: "错误敲击" })),
+          el("div", { class: "result-cell" }, el("b", { text: formatAccuracy(stats.accuracy), "data-count": String(stats.accuracy), "data-count-format": "acc" }), el("span", { text: "准确率" })),
+          el("div", { class: "result-cell" }, el("b", { text: String(stats.correct), "data-count": String(stats.correct), "data-count-format": "int" }), el("span", { text: "正确字符" })),
+          el("div", { class: "result-cell" }, el("b", { text: String(stats.errors), "data-count": String(stats.errors), "data-count-format": "int" }), el("span", { text: "错误敲击" })),
           el("div", { class: "result-cell" }, el("b", { text: fmtDuration(stats.secs) }), el("span", { text: "用时" }))),
         stats.skipped > 0 ? el("div", { class: "notice", text: "本轮跳过 " + stats.skipped + " 个词，不计入正确字符与错词回流。" }) : null,
         status,
@@ -848,6 +848,7 @@ export function openSession(config) {
           back));
 
       panel.replaceChildren(result);
+      motion.countNumbers(result);
       result.setAttribute("tabindex", "-1");
       body.scrollTop = 0;
       panel.scrollIntoView({ block: "start" });

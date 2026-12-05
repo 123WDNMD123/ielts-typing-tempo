@@ -14,6 +14,8 @@ class MotionEngine {
     this.ease = "cubic-bezier(0.2, 0.7, 0.2, 1)";
     this.easeOut = "cubic-bezier(0.16, 1, 0.3, 1)";
     this.loops = new Map();
+    this.counters = new Set();
+    this.textAnims = [];
     this.raf = 0;
     this.hidden = false;
     this.mobile = false;
@@ -66,7 +68,11 @@ class MotionEngine {
     root.style.setProperty("--t-base", Math.round(this.base.base * f) + "ms");
     root.style.setProperty("--t-macro", Math.round(this.base.macro * f) + "ms");
     root.style.setProperty("--stagger", Math.round(this.base.stagger * f) + "ms");
-    if (!this.on) this.settleViews();
+    if (!this.on) {
+      this.settleViews();
+      this.finishCounters();
+      this.finishTextReveals();
+    }
   }
 
   ms(value) {
@@ -214,6 +220,216 @@ class MotionEngine {
       /* cancelled by a close or a newer transition */
     }
     if (shell.isConnected) shell.remove();
+  }
+
+  /* ---------------------------------------------------------------- text */
+  _segments(text) {
+    const punct = /^[，。！？、；：""''（）《》〈〉…—·,.!?;:\\"'’‘“”()\[\]{}<>-]+$/;
+    const raw = [];
+    if (/[\u4e00-\u9fff]/.test(text) && typeof Intl !== "undefined" && Intl.Segmenter) {
+      const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
+      for (const part of segmenter.segment(text)) raw.push(part.segment);
+    } else {
+      raw.push(...text.split(/(\s+)/));
+    }
+    const tokens = [];
+    for (const part of raw) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        if (tokens.length) tokens[tokens.length - 1].space = true;
+        continue;
+      }
+      if (punct.test(part) && tokens.length) {
+        tokens[tokens.length - 1].text += part;
+        continue;
+      }
+      tokens.push({ text: part, space: false });
+    }
+    return tokens;
+  }
+
+  revealText(root) {
+    if (!this.on || !root) return;
+    for (const el of root.querySelectorAll("[data-reveal-text]")) {
+      if (el.dataset.revealed === "1") continue;
+      const text = (el.textContent || "").trim();
+      if (!text) continue;
+      const tokens = this._segments(text);
+      if (!tokens.length) continue;
+      el.dataset.revealed = "1";
+      el.setAttribute("aria-label", text);
+      el.replaceChildren();
+      const frag = document.createDocumentFragment();
+      for (const token of tokens) {
+        const mask = document.createElement("span");
+        mask.className = "rv-mask";
+        mask.setAttribute("aria-hidden", "true");
+        const inner = document.createElement("span");
+        inner.className = "rv-in";
+        inner.textContent = token.text;
+        mask.appendChild(inner);
+        frag.appendChild(mask);
+        if (token.space) frag.appendChild(document.createTextNode(" "));
+      }
+      el.appendChild(frag);
+      const inners = Array.from(el.querySelectorAll(".rv-in"));
+      inners.forEach((inner, index) => {
+        const anim = inner.animate(
+          [
+            { transform: "translateY(115%)", opacity: 0 },
+            { transform: "translateY(0)", opacity: 1 },
+          ],
+          {
+            duration: this.ms(480),
+            easing: this.easeOut,
+            delay: this.stagger(index, 0) + this.ms(50),
+            fill: "both",
+          }
+        );
+        this.textAnims.push(anim);
+        anim.finished.catch(() => {}).then(() => {
+          inner.style.removeProperty("transform");
+          inner.style.removeProperty("opacity");
+          try { anim.cancel(); } catch (err) { /* settled */ }
+          this.textAnims = this.textAnims.filter((item) => item !== anim);
+        });
+      });
+    }
+  }
+
+  finishTextReveals() {
+    for (const anim of this.textAnims) {
+      try { anim.cancel(); } catch (err) { /* settled */ }
+    }
+    this.textAnims = [];
+    for (const inner of document.querySelectorAll(".rv-in")) {
+      inner.style.removeProperty("transform");
+      inner.style.removeProperty("opacity");
+    }
+  }
+
+  /* -------------------------------------------------------------- counters */
+  countTo(el, to, options) {
+    const opts = options || {};
+    const format = opts.format || ((value) => String(Math.round(value)));
+    const finalText = format(to);
+    if (!el) return;
+    // aria-label is prohibited on generic <b>/<div> roles; keep the visual
+    // counter out of the accessibility tree and expose a stable final value.
+    let sr = el.nextElementSibling;
+    if (!sr || !sr.hasAttribute("data-count-sr")) {
+      sr = document.createElement("span");
+      sr.className = "sr-only";
+      sr.setAttribute("data-count-sr", "");
+      el.after(sr);
+    }
+    sr.textContent = finalText;
+    el.setAttribute("aria-hidden", "true");
+    if (!this.on || !Number.isFinite(to)) {
+      el.textContent = finalText;
+      return;
+    }
+    const from = Number.isFinite(opts.from) ? opts.from : 0;
+    const duration = Math.max(120, this.ms(opts.duration || 720));
+    const delay = this.ms(opts.delay || 0);
+    el.textContent = format(from);
+    this.counters.add({ el, from, to, format, start: performance.now() + delay, duration });
+    this.startLoop("counters", () => this.tickCounters());
+  }
+
+  countNumbers(root) {
+    if (!root) return;
+    const formats = {
+      int: (value) => Math.round(value).toLocaleString("zh-CN"),
+      wpm: (value) => {
+        const n = Math.round(value * 10) / 10;
+        return n >= 100 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, "");
+      },
+      acc: (value) => (Math.round(value * 10) / 10).toFixed(1) + "%",
+      raw: (value) => String(Math.round(value)),
+    };
+    const targets = Array.from(root.querySelectorAll("[data-count]"));
+    targets.forEach((el, index) => {
+      const value = Number(el.dataset.count);
+      if (!Number.isFinite(value)) return;
+      const format = formats[el.dataset.countFormat] || formats.raw;
+      this.countTo(el, value, { format, delay: index * 45, duration: 700 });
+    });
+  }
+
+  tickCounters() {
+    const now = performance.now();
+    for (const counter of Array.from(this.counters)) {
+      if (now < counter.start) continue;
+      const t = Math.min(1, (now - counter.start) / counter.duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      counter.el.textContent = counter.format(counter.from + (counter.to - counter.from) * eased);
+      if (t >= 1) {
+        counter.el.textContent = counter.format(counter.to);
+        this.counters.delete(counter);
+      }
+    }
+    if (!this.counters.size) this.stopLoop("counters");
+  }
+
+  finishCounters() {
+    for (const counter of Array.from(this.counters)) {
+      counter.el.textContent = counter.format(counter.to);
+    }
+    this.counters.clear();
+    this.stopLoop("counters");
+  }
+
+  /* --------------------------------------------------------------- magnets */
+  bindMagnets(root) {
+    if (!this.on || !root || !window.matchMedia("(pointer: fine)").matches) return;
+    if (!window.CSS || !CSS.supports("translate", "1px 1px")) return;
+    for (const el of root.querySelectorAll("[data-magnet]")) {
+      if (el.dataset.magnetBound === "1") continue;
+      el.dataset.magnetBound = "1";
+      el.style.transition = "translate 180ms var(--ease-out)";
+      const reset = () => { el.style.translate = "0px 0px"; };
+      el.addEventListener("pointermove", (event) => {
+        const rect = el.getBoundingClientRect();
+        const dx = event.clientX - (rect.left + rect.width / 2);
+        const dy = event.clientY - (rect.top + rect.height / 2);
+        const x = Math.max(-4, Math.min(4, dx * 0.07));
+        const y = Math.max(-4, Math.min(4, dy * 0.07));
+        el.style.translate = x.toFixed(2) + "px " + y.toFixed(2) + "px";
+      });
+      el.addEventListener("pointerleave", reset);
+      el.addEventListener("blur", reset);
+    }
+  }
+
+  /* ------------------------------------------------------------ paper lamp */
+  bindLamps(root) {
+    if (!this.on || !root || !window.matchMedia("(pointer: fine)").matches) return;
+    for (const host of root.querySelectorAll("[data-lamp]")) {
+      const lamp = host.querySelector(".paper-lamp");
+      if (!lamp || host.dataset.lampBound === "1") continue;
+      host.dataset.lampBound = "1";
+      let raf = 0;
+      let x = host.clientWidth / 2;
+      let y = host.clientHeight * 0.24;
+      const paint = () => {
+        raf = 0;
+        lamp.style.transform = "translate3d(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px, 0) translate(-50%, -50%)";
+      };
+      const move = (event) => {
+        const rect = host.getBoundingClientRect();
+        x = event.clientX - rect.left;
+        y = event.clientY - rect.top;
+        if (!raf) raf = requestAnimationFrame(paint);
+      };
+      host.addEventListener("pointermove", move);
+      host.addEventListener("pointerleave", () => {
+        x = host.clientWidth / 2;
+        y = host.clientHeight * 0.24;
+        if (!raf) raf = requestAnimationFrame(paint);
+      });
+      paint();
+    }
   }
 
   async focusIn(stageEl) {

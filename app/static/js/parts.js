@@ -5,7 +5,7 @@ export function roomHead(opts) {
   const head = el("header", { class: "room-head" },
     el("div", null,
       el("span", { class: "eyebrow", text: opts.eyebrow || "" }),
-      el("h1", { class: "room-title", text: opts.title || "" }),
+      el("h1", { class: "room-title", text: opts.title || "", "data-reveal-text": "" }),
       opts.lede ? el("p", { class: "room-lede", text: opts.lede }) : null),
     opts.folio ? el("div", { class: "folio" }, opts.folio, el("small", { text: opts.folioLabel || "" })) : null
   );

@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import core  # noqa: E402
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 COOKIE = "tempo_session"
 BODY_LIMIT = 256 * 1024
 STATIC_MIME = {
