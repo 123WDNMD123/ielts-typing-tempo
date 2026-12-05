@@ -19,6 +19,7 @@
 | 动效/性能（`qa/motion.py`） | 8 | **8 / 8** | `20…21*.png` |
 | 无障碍 axe（`qa/a11y.py`） | 11 个表面 | **11 / 11，0 violations** | `a11y.json` |
 | 分享卡（`qa/share.py`） | 3 | **3 / 3** | `share-card.png` |
+| 设置飞行专项（`qa/settings_audit.py`，1568×1045） | 6 | **6 / 6** | `27…32-settings-*.png` |
 | 深色主题（`qa/theme.py`） | 2 | **2 / 2** | `23…24*.png` |
 | 静态审计（`tools/audit.py`） | 资源/占位/外链/控制台 | **PASS** | §7 |
 | JS 语法（`tools/jscheck.py`，esprima） | 21 个模块 | **21 / 21** | §7 |

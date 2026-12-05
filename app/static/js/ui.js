@@ -137,30 +137,58 @@ export function showSheet(options) {
   const isMobile = window.matchMedia("(max-width: 620px)").matches;
 
   let closed = false;
+  let flightShell = null;
+  let contentFade = null;
+
+  const cleanup = () => {
+    if (flightShell) {
+      flightShell.remove();
+      flightShell = null;
+    }
+    if (contentFade) {
+      try { contentFade.cancel(); } catch (err) { /* settled */ }
+      contentFade = null;
+    }
+    sheet.remove();
+    scrim.remove();
+    if (previous && previous.focus) previous.focus();
+  };
+
   const close = () => {
     if (closed) return;
     closed = true;
     removeTrap();
     if (opts.onClose) opts.onClose();
-    if (!isMobile && triggerRect && triggerRect.width > 8 && motion.on) {
-      sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: motion.ms(160), fill: "both" });
-      scrim.classList.remove("open");
-      const to = triggerRect;
-      const from = sheet.getBoundingClientRect();
-      motion.flyTo(from, to, motion.base.base * 0.7).then(() => {
-        sheet.remove();
-        scrim.remove();
-        if (previous && previous.focus) previous.focus();
-      });
-    } else {
-      sheet.classList.remove("open");
-      scrim.classList.remove("open");
-      setTimeout(() => {
-        sheet.remove();
-        scrim.remove();
-        if (previous && previous.focus) previous.focus();
-      }, motion.ms(300));
+    if (flightShell) {
+      flightShell.remove();
+      flightShell = null;
     }
+    if (contentFade) {
+      try { contentFade.cancel(); } catch (err) { /* settled */ }
+      contentFade = null;
+    }
+    scrim.classList.remove("open");
+    if (isMobile) {
+      sheet.classList.remove("open");
+      setTimeout(cleanup, motion.ms(300));
+      return;
+    }
+    if (!motion.on) {
+      cleanup();
+      return;
+    }
+    // Slide the real panel out instead of fading it: a fading panel lets its
+    // text ghost over the typing surface, while an empty flight shell was the
+    // original v1.0.0 border-jump artifact.
+    const width = sheet.getBoundingClientRect().width + 20;
+    const anim = sheet.animate(
+      [
+        { transform: "translateX(0)" },
+        { transform: `translateX(${width}px)` },
+      ],
+      { duration: motion.ms(180), easing: motion.ease, fill: "both" }
+    );
+    anim.finished.catch(() => {}).then(cleanup);
   };
   const removeTrap = trap(sheet, close);
   head.querySelector(".icon-btn").addEventListener("click", close);
@@ -171,12 +199,27 @@ export function showSheet(options) {
     const target = { left: window.innerWidth - width, top: 0, width, height: window.innerHeight };
     sheet.style.transition = "none";
     sheet.style.opacity = "0";
+    sheet.style.pointerEvents = "none";
     sheet.classList.add("open");
     scrim.classList.add("open");
-    motion.flyTo(triggerRect, target, motion.base.base).then(() => {
+    contentFade = sheet.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: motion.ms(motion.base.base * 0.9), easing: motion.ease, fill: "both" }
+    );
+    motion.flyTo(triggerRect, target, motion.base.base, {
+      className: "flight--sheet",
+      fadeOut: true,
+      onShell: (shell) => { flightShell = shell; },
+    }).then(() => {
+      if (closed) return;
+      flightShell = null;
+      if (contentFade) {
+        try { contentFade.cancel(); } catch (err) { /* settled */ }
+        contentFade = null;
+      }
       sheet.style.transition = "";
-      sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.ms(160), easing: motion.ease }).finished.catch(() => {});
       sheet.style.opacity = "";
+      sheet.style.pointerEvents = "";
       const targetNode = sheet.querySelector("[data-autofocus]") || head.querySelector(".icon-btn");
       if (targetNode) targetNode.focus();
     });

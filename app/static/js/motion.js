@@ -175,35 +175,45 @@ class MotionEngine {
   /** A paper shell flies from a trigger rect to the final panel rect.  Only the
       shell carries geometry; the real panel only fades so text is never
       stretched.  Returns a promise resolving when the panel has landed. */
-  async flyTo(fromRect, toRect, duration) {
+  async flyTo(fromRect, toRect, duration, options) {
     if (!this.on) return;
+    const opts = options || {};
     const shell = document.createElement("div");
-    shell.className = "flight";
+    shell.className = "flight" + (opts.className ? " " + opts.className : "");
     shell.setAttribute("aria-hidden", "true");
     shell.inert = true;
     shell.style.left = fromRect.left + "px";
     shell.style.top = fromRect.top + "px";
     shell.style.width = fromRect.width + "px";
     shell.style.height = fromRect.height + "px";
-    shell.style.borderRadius = "6px";
     document.body.appendChild(shell);
+    if (opts.onShell) opts.onShell(shell);
     const sx = toRect.width / Math.max(1, fromRect.width);
     const sy = toRect.height / Math.max(1, fromRect.height);
     const tx = toRect.left - fromRect.left;
     const ty = toRect.top - fromRect.top;
-    const anim = shell.animate(
-      [
-        { transform: "translate(0, 0) scale(1, 1)", opacity: 0.9 },
-        { transform: `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`, opacity: 1 },
-      ],
-      { duration: this.ms(duration || this.base.base), easing: this.easeOut, fill: "forwards" }
-    );
+    const end = `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`;
+    const frames = opts.fadeOut
+      ? [
+        { transform: "translate(0, 0) scale(1, 1)", opacity: 1, offset: 0 },
+        { transform: end, opacity: 1, offset: 0.72 },
+        { transform: end, opacity: 0, offset: 1 },
+      ]
+      : [
+        { transform: "translate(0, 0) scale(1, 1)", opacity: 0.9, offset: 0 },
+        { transform: end, opacity: 1, offset: 1 },
+      ];
+    const anim = shell.animate(frames, {
+      duration: this.ms(duration || this.base.base),
+      easing: this.easeOut,
+      fill: "forwards",
+    });
     try {
       await anim.finished;
     } catch (err) {
-      /* cancelled */
+      /* cancelled by a close or a newer transition */
     }
-    shell.remove();
+    if (shell.isConnected) shell.remove();
   }
 
   async focusIn(stageEl) {

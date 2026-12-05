@@ -1755,3 +1755,13 @@ input[type="range"] { accent-color: var(--accent); }
   .seg button { padding: 0 10px; font-size: 12px; }
   .icon-mini { width: 44px; height: 44px; }
 }
+
+/* Settings flight shell must be the same paper as the final panel: no rounded
+   corners or full border, otherwise the shell→panel handoff looks like a
+   border jump (seen on 1568×1045 HarmonyOS browser captures). */
+.flight--sheet {
+  border: 0;
+  border-radius: 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-3);
+}
