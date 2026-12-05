@@ -116,7 +116,7 @@ export function showSheet(options) {
   const previous = document.activeElement;
   const triggerRect = opts.triggerRect || (document.activeElement ? document.activeElement.getBoundingClientRect() : null);
   const scrim = el("div", { class: "scrim" });
-  const sheet = el("aside", {
+  const sheet = el("div", {
     class: "sheet",
     role: "dialog",
     "aria-modal": "true",

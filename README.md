@@ -2,7 +2,9 @@
 
 > 一张安静的打字书桌。把雅思句子、词汇和篇章，敲成自己的节奏。
 >
-> **在线体验**：<http://47.120.61.237:8200/>（部署后填写）
+> **在线体验**：<http://47.120.61.237:8200/>
+>
+> **源码仓库**：<https://github.com/123WDNMD123/ielts-typing-tempo>
 >
 > 这是对参考项目 `ielts-typing-practice` 的一次**从头重构**：信息架构、视觉语言与动效编排全部重做，只迁移语料数据与功能清单。后端仍坚持零第三方依赖（Python 标准库 + SQLite），前端是原生 ES Modules，**无构建步骤、无 CDN**。
 
@@ -130,6 +132,18 @@ app/
       data.js            # 数据加载、离线补交队列
       api.js ui.js util.js store.js parts.js share.js
       views/             # today / practice / library / review / stats / classroom / session / settings / auth
+qa/
+  smoke.py               # 启动/登录/全部栏目/设置/移动端
+  flow.py                # 真实打字→保存→刷新、速度首键、复习、教师/管理员
+  motion.py              # 连切/ABA/设置飞行/专注/帧预算/关闭档/减弱动效
+  a11y.py                # axe 全表面扫描
+  share.py               # 分享卡 1200×675 与下载
+  theme.py               # 深色主题渲染 + axe
+tools/
+  extract_content.py     # 参考语料 → content.json
+  publish.py             # 无 git 环境下经 GitHub API 发布
+  audit.py               # 资源/占位/外链/控制台扫描
+  jscheck.py             # 离线 esprima ES Module 语法检查
 ```
 
 ## 设计系统

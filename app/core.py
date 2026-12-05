@@ -35,7 +35,7 @@ ORIGINS = ("manual", "mistyped")
 
 DEFAULT_PREFS = {
     "theme": "light",
-    "accent": "#c04a2b",
+    "accent": "#bf4a2b",
     "motion": "full",
     "sound": True,
     "soundStyle": "soft",

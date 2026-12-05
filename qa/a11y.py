@@ -70,6 +70,7 @@ def main():
         page.wait_for_timeout(500)
         page.click(".mode-row:first-child")
         page.wait_for_selector(".dialog.open")
+        page.wait_for_timeout(500)
         scan(page, "practice-dialog", js_errors)
         page.click(".dialog .btn--primary")
         page.wait_for_selector(".stage .type-input", timeout=10000)
@@ -91,7 +92,8 @@ def main():
             .filter(n => !n.disabled && n.offsetParent !== null);
           return nodes.slice(0, 12).map(n => (n.getAttribute('aria-label') || n.textContent || n.tagName).trim().slice(0, 24));
         }""")
-        rec("a11y.focus_order", len(order) >= 6 and order[0].startswith("跳到"), {"first": order})
+        skip = page.evaluate("() => !!document.querySelector('.skip-link')")
+        rec("a11y.focus_order", len(order) >= 6 and skip and order[0].startswith("回到今日"), {"first": order, "skipLink": skip})
 
         # logged-out auth dialog contrast/structure
         page.evaluate("() => fetch('/api/auth/logout', {method:'POST'})")
@@ -99,6 +101,7 @@ def main():
         page.wait_for_timeout(700)
         page.click(".mast-tools .btn--primary")
         page.wait_for_selector(".dialog.open")
+        page.wait_for_timeout(500)
         scan(page, "auth-dialog", js_errors)
 
         # mobile

@@ -1,5 +1,5 @@
 /* 手记 · cumulative performance, trend, streak calendar and weak keys. */
-import { el, icon, fmtInt, fmtWpm, formatAccuracy } from "../util.js";
+import { el, icon, fmtInt, fmtWpm, formatAccuracy, beijingDateLabel } from "../util.js";
 import { state, updatePrefs, isLoggedIn } from "../store.js";
 import { roomHead, emptyState, loadingState, trendChart, recordRows, keyboardView, streakCalendar, fingerLegend } from "../parts.js";
 import * as api from "../api.js";
@@ -46,6 +46,7 @@ export function renderStats(ctx) {
   room.appendChild(strip);
 
   const grid = el("div", { class: "stats-grid", "data-stagger": "" });
+  room.appendChild(el("h2", { class: "sr-only", text: "成绩概览" }));
   const chartPanel = el("section", { class: "panel chart-card" },
     el("div", { class: "chart-head" },
       el("div", null,
@@ -181,7 +182,7 @@ export function renderStats(ctx) {
       isBest: true,
       modeLabel: MODE_LABELS[best.mode] || best.mode,
       label: best.label || "",
-      date: new Date().toISOString().slice(0, 10),
+      date: beijingDateLabel(),
     });
   });
 

@@ -16,7 +16,7 @@ import { showDialog, toast, copyText, confirmAction, openAuth } from "../ui.js";
 import { keyboardView, fingerName } from "../parts.js";
 import * as api from "../api.js";
 import * as content from "../content.js";
-import { reportKeyStats, reportMistakeWords, saveResult, refreshSummary, refreshKeyErrors } from "../data.js";
+import { reportKeyStats, reportMistakeWords, saveResult, refreshSummary, refreshKeyErrors, refreshReviewState, flushQueues } from "../data.js";
 
 function buildModel(config) {
   const kind = config.kind;
@@ -739,6 +739,7 @@ export function openSession(config) {
       announce("本轮完成，WPM " + fmtWpm(stats.wpm) + "，准确率 " + formatAccuracy(stats.accuracy));
       if (model.kind === "daily") reportMistakeWords(stats.mistakeWords);
       reportKeyStats(stats.keyStats);
+      flushQueues().then(() => refreshReviewState()).catch(() => {});
       resultState = { stats, saved: null };
       renderResult(stats);
       persist(stats);

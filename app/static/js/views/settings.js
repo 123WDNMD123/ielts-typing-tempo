@@ -35,12 +35,9 @@ function seg(options, value, onChange) {
 }
 
 function toggle(checked, onChange, label) {
-  const input = el("input", { type: "checkbox", checked });
+  const input = el("input", { type: "checkbox", checked, "aria-label": label || "开关" });
   input.addEventListener("change", () => onChange(input.checked));
-  return el("label", { class: "switch" },
-    input,
-    el("span", { class: "track" }),
-    el("span", { class: "switch-label", text: label || "" }));
+  return el("label", { class: "switch" }, input, el("span", { class: "track" }));
 }
 
 export function openSettings(options) {
@@ -101,7 +98,7 @@ export function openSettings(options) {
         updatePrefs({ sound: value });
         audio.configure(state.prefs);
         if (value) audio.key();
-      })),
+      }, "按键音")),
     row("音色", "三种手感，不依赖音频文件。",
       seg([["soft", "柔和"], ["mechanical", "机械"], ["typewriter", "打字机"]], state.prefs.soundStyle, (value) => {
         updatePrefs({ soundStyle: value });
@@ -130,15 +127,15 @@ export function openSettings(options) {
   const inputGroup = el("div", { class: "settings-group" },
     el("h3", { text: "输入与专注" }),
     row("自动发音", "逐词完成后朗读当前单词，依赖浏览器英语语音。",
-      toggle(state.prefs.autoSpeak, (value) => updatePrefs({ autoSpeak: value }))),
+      toggle(state.prefs.autoSpeak, (value) => updatePrefs({ autoSpeak: value }), "自动发音")),
     row("忽略大小写", "只比较字母本身，不要求 Shift。",
-      toggle(state.prefs.ignoreCase, (value) => updatePrefs({ ignoreCase: value }))),
+      toggle(state.prefs.ignoreCase, (value) => updatePrefs({ ignoreCase: value }), "忽略大小写")),
     row("标点自动跳过", "输入下一个字母时自动补齐标点，减少卡顿。",
-      toggle(state.prefs.skipPunct, (value) => updatePrefs({ skipPunct: value }))),
+      toggle(state.prefs.skipPunct, (value) => updatePrefs({ skipPunct: value }), "标点自动跳过")),
     row("半专注", "按下第一个有效字符才进入专注布局，Esc 一步退出。",
-      toggle(state.prefs.halfFocus, (value) => updatePrefs({ halfFocus: value }))),
+      toggle(state.prefs.halfFocus, (value) => updatePrefs({ halfFocus: value }), "半专注")),
     row("键位提示", "在练习中显示下一键与对应手指。",
-      toggle(state.prefs.keyboardHint, (value) => updatePrefs({ keyboardHint: value })))
+      toggle(state.prefs.keyboardHint, (value) => updatePrefs({ keyboardHint: value }), "键位提示"))
   );
 
   const groups = [appearance, motionGroup, soundGroup, inputGroup];

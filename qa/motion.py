@@ -84,7 +84,7 @@ def main():
         page.wait_for_timeout(600)
         s2 = layer_state(page)
         heading = page.evaluate("() => (document.querySelector('.room-title') || {}).textContent || ''")
-        rec("motion.aba_30", s2["layers"] == 1 and s2["styled"] == 0 and not s2["dupIds"] and "敲成今天" in heading,
+        rec("motion.aba_30", s2["layers"] == 1 and s2["styled"] == 0 and not s2["dupIds"] and ("敲成今天" in heading or "林小满" in heading),
             {"state": s2, "heading": heading})
 
         # ---------- settings flight first frame

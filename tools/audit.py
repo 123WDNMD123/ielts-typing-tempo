@@ -83,7 +83,7 @@ def check_external():
         text = path.read_text(encoding="utf-8")
         for match in re.finditer(r"https?://[^\s\"'<>)]+", text):
             url = match.group(0)
-            if "pypi.org" in url:
+            if "pypi.org" in url or "www.w3.org/2000/svg" in url:
                 continue
             fail(f"external URL in {path.relative_to(ROOT)}: {url}")
 

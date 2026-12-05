@@ -9,6 +9,7 @@ Usage: python3 tools/publish.py [--message "text"]
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import ssl
@@ -107,10 +108,29 @@ def main():
     elif status not in (404, 409):
         print("ref lookup", status, ref)
 
+    remote_tree = {}
+    tree_kwargs = {}
+    if parents:
+        status, commit_info = api("GET", f"/repos/{OWNER}/{REPO}/git/commits/{parents[0]}")
+        if status == 200:
+            tree_sha = commit_info["tree"]["sha"]
+            tree_kwargs["base_tree"] = tree_sha
+            status, listing = api("GET", f"/repos/{OWNER}/{REPO}/git/trees/{tree_sha}?recursive=1")
+            if status == 200:
+                for item in listing.get("tree", []):
+                    if item.get("type") == "blob":
+                        remote_tree[item["path"]] = item["sha"]
+                print("remote blobs", len(remote_tree))
+
     blobs = []
     total = 0
+    skipped = 0
     for rel, path in iter_files():
         raw = path.read_bytes()
+        blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        if remote_tree.get(rel) == blob_sha:
+            skipped += 1
+            continue
         total += len(raw)
         status, result = api("POST", f"/repos/{OWNER}/{REPO}/git/blobs", {
             "content": base64.b64encode(raw).decode("ascii"),
@@ -120,9 +140,11 @@ def main():
             raise SystemExit(f"blob failed for {rel}: {status} {result}")
         blobs.append({"path": rel, "mode": "100644", "type": "blob", "sha": result["sha"]})
         print("blob", rel, len(raw))
-    print(f"uploaded {len(blobs)} files, {total / 1024:.0f} KiB")
+    print(f"uploaded {len(blobs)} changed files, {total / 1024:.0f} KiB; skipped {skipped} unchanged")
 
-    status, tree = api("POST", f"/repos/{OWNER}/{REPO}/git/trees", {"tree": blobs})
+    tree_payload = {"tree": blobs}
+    tree_payload.update(tree_kwargs)
+    status, tree = api("POST", f"/repos/{OWNER}/{REPO}/git/trees", tree_payload)
     if status != 201:
         raise SystemExit(f"tree failed: {status} {tree}")
     message = args.message or f"Tempo · 雅思打字台 {time.strftime('%Y-%m-%d %H:%M')}"
