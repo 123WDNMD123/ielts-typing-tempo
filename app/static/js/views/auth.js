@@ -6,12 +6,6 @@ import * as api from "../api.js";
 import { refreshAll, flushQueues } from "../data.js";
 import { audio } from "../audio.js";
 
-const DEMOS = [
-  ["student01", "学生 · 林小满"],
-  ["teacher01", "教师 · 陈老师"],
-  ["admin01", "管理员"],
-];
-
 export function openAuth(initialTab) {
   let tab = initialTab === "register" ? "register" : "login";
   const error = el("div", { class: "form-error", role: "alert" });
@@ -24,7 +18,7 @@ export function openAuth(initialTab) {
   const registerTab = el("button", { class: "auth-tab" + (tab === "register" ? " is-active" : ""), type: "button", text: "注册学生账号" });
   tabs.append(loginTab, registerTab);
 
-  const username = el("input", { class: "input", autocomplete: "username", placeholder: "例如 student01", "aria-label": "登录账号", maxlength: "24" });
+  const username = el("input", { class: "input", autocomplete: "username", placeholder: "请输入登录账号", "aria-label": "登录账号", maxlength: "24" });
   const password = el("input", { class: "input", type: "password", autocomplete: "current-password", placeholder: "至少 8 个字符", "aria-label": "密码" });
   const loginBtn = el("button", { class: "btn btn--primary btn--block", type: "submit" }, icon("arrowRight"), "进入打字台");
   const loginForm = el("form", { style: { display: "grid", gap: "14px" } },
@@ -33,19 +27,6 @@ export function openAuth(initialTab) {
     error,
     loginBtn);
   loginPane.append(loginForm);
-
-  const demo = el("div", { class: "demo-accounts" }, el("b", { text: "演示账号 · 点击填入" }));
-  for (const [name, label] of DEMOS) {
-    const btn = el("button", { type: "button" },
-      el("span", { text: label }), el("span", { text: name + " / Tempo-2026!" }));
-    btn.addEventListener("click", () => {
-      username.value = name;
-      password.value = "Tempo-2026!";
-      password.focus();
-    });
-    demo.appendChild(btn);
-  }
-  loginPane.appendChild(demo);
 
   const regUsername = el("input", { class: "input", autocomplete: "username", placeholder: "3–24 位字母、数字或下划线", "aria-label": "注册账号", maxlength: "24" });
   const regName = el("input", { class: "input", placeholder: "成绩与分享卡上显示的名字", "aria-label": "显示姓名", maxlength: "24" });
