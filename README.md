@@ -100,15 +100,11 @@ python3 app/server.py --port 8200
 - 自定义：`--port` / `--db` / `--static`，或环境变量 `TEMPO_PORT`、`TEMPO_DB`、`TEMPO_STATIC`、`TEMPO_PBKDF2_ROUNDS`、`TEMPO_SEED=0`。
 - 开发时若本机 PBKDF2 很慢，可设 `TEMPO_PBKDF2_ROUNDS=2000`（仅本地；生产保持默认 210000）。
 
-## 演示账号
+## 账号与种子
 
-| 角色 | 账号 | 密码 | 姓名 |
-|---|---|---|---|
-| 学生 | `student01` | `Tempo-2026!` | 林小满 |
-| 教师 | `teacher01` | `Tempo-2026!` | 陈老师 |
-| 管理员 | `admin01` | `Tempo-2026!` | 管理员 |
-
-> 上线后请立即修改演示账号密码，或设置 `TEMPO_SEED=0` 并在生产库中手工创建管理员。
+- 首次启动空库会创建学生 / 教师 / 管理员各一个种子账号；仅用于本地与验收环境，密码定义在 `app/core.py` 的 `DEMO_ACCOUNTS`。
+- 生产环境请设置 `TEMPO_SEED=0`，由管理员在「教室」中创建真实账号并立即修改初始密码。
+- 登录页不展示任何演示账号提示；线上账号与密码由管理员维护，本文档不再公开。
 
 ## 项目结构
 

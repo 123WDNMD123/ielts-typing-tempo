@@ -1,7 +1,8 @@
 # Tempo · QA 证据
 
 本目录是真实浏览器（Chromium 133 / Playwright 1.65.3）在阿里云 ECS 上对
-<http://47.120.61.237:8200/> 的验收产物。
+Tempo v1.0.1 的验收产物。功能回归运行在与生产同代码的隔离实例 `:8201`，避免触碰线上账号与成绩；
+`26-login-nodemo.png` 取自线上 `:8200`。
 
 | 文件 | 说明 |
 |---|---|
@@ -28,7 +29,13 @@
 | `22-share.png` | 分享卡预览 |
 | `23-dark-today.png` / `24-dark-stats.png` | 深色主题（独立配色，非反色） |
 | `25-video-frame.png` | 录屏中的专注打字帧 |
-| `26-login-nodemo.png` | 登录框已隐藏演示账号提示（账号仍可用） |
+| `26-login-nodemo.png` | 登录框已隐藏演示账号提示 |
+| `27-settings-session-before.png` | 1568×1045 练习中打开设置前（复现视口） |
+| `28-settings-open-start.png` | 设置打开首帧：飞行壳与触发按钮同源 |
+| `29-settings-open-mid.png` | 设置打开中段：壳与真实面板同纸色、直角、无边框跳变 |
+| `30-settings-open-settled.png` | 设置落定 |
+| `31-settings-close-mid.png` | 关闭中：真实面板滑出，无空飞行壳 |
+| `32-settings-dark-open.png` | 深色主题设置打开 |
 | `share-card.png` | 1200×675 分享卡原图（不含登录账号） |
 | `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注打字录屏（约 3MB） |
 | `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |

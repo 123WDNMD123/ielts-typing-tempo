@@ -518,7 +518,7 @@ class Handler(BaseHTTPRequestHandler):
     def cache_control(rel):
         if rel.startswith("assets/") or rel.startswith("data/"):
             return "public, max-age=86400"
-        if rel.endswith(".html"):
+        if rel.endswith(".html") or rel.endswith(".js") or rel.endswith(".css"):
             return "no-cache"
         return "public, max-age=600"
 

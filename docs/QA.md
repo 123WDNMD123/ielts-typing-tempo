@@ -1,6 +1,8 @@
 # QA 报告 · Tempo 雅思打字台
 
 - 日期：2026-12-06（北京时间）
+- 版本：v1.0.1（设置面板边框跳变修复）
+- 说明：为避免触碰线上账号与成绩，v1.0.1 全量回归运行在与生产同代码、同静态资源的隔离实例 `:8201`（QA 数据库）上；`:8200` 生产实例仅做只读冒烟。
 - 环境：阿里云 ECS（Alibaba Cloud Linux 8，Python 3.11.13），Chromium 133.0.6943.141，Playwright 1.65.3（`/root/qa/venv`），无头模式
 - 线上地址：<http://47.120.61.237:8200/>
 - 源码：<https://github.com/123WDNMD123/ielts-typing-tempo>
@@ -57,11 +59,13 @@
 | A→B→A 连切 30 次 | 终态正确，`view-layer=1`，残留=0 |
 | 设置面板飞行 | 首帧矩形误差 **0 / 0 / 0 / 0 px**；落定后飞行壳=0；右侧/顶部/底部接缝 **0 px** |
 | 专注模式 | 首键进入；打字区 rect 变化 **0 px**；`activeElement` 始终 `TEXTAREA`；Esc 退出后仍为输入框 |
-| 帧预算 | 1.2s 内 74 帧（≈61.6fps）；长任务 85 / 61 / 53 ms，均 <100ms |
+| 帧预算 | 1.2s 内 73 帧（≈60.4fps）；长任务 89 / 63 / 54 ms，均 <100ms |
 | 关闭档 | `data-motion=off`，无 `is-entering`，切换后 1 层、无内联样式 |
 | 系统减弱动效 | `prefers-reduced-motion: reduce` → 强制 `data-motion=off` |
 | console | 0 |
 
+> 设置专项在 1568×1045（与问题截图同视口）复测：飞行壳 `border-radius: 0px` / `border: 0px`，与侧页同纸色；关闭 70ms 时已无飞行壳，真实面板 `translateX` 滑出，无空框残影。
+>
 > 无头 Chromium 的帧率与真实设备不完全等价；60fps 目标在普通笔记本/中端手机仍建议真机复测。
 
 ## 7. 静态与语法
@@ -77,12 +81,12 @@
 
 | 类别 | 得分 |
 |---|---|
-| Performance | **95** |
+| Performance | **96** |
 | Accessibility | **100** |
 | Best Practices | **100** |
 | SEO | **100** |
 
-关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100（最终复测 Performance 95，其余 100）；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
+关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100（v1.0.1 复测 Performance 96，其余 100）；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
 
 ## 9. 截图清单（docs/evidence）
 
