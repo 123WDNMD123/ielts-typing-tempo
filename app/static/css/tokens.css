@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Tempo · 雅思打字台 — 设计令牌
+   Concept: a quiet desk of paper and ink.  Light is warm paper; dark is the
+   same desk at night.  Not an inverted theme: the accent shifts from ink-seal
+   vermilion to ember, and the paper becomes graphite rather than black.
+   ========================================================================== */
+
+@font-face {
+  font-family: "StudioPhonetic";
+  src: url("/assets/phonetic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00E6, U+00F0, U+014B, U+0250-02AF, U+02B0-02FF, U+03B8;
+}
+
+:root {
+  color-scheme: light;
+
+  /* type */
+  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-phonetic: "StudioPhonetic", "Charis SIL", "Doulos SIL", ui-monospace, monospace;
+
+  /* paper, ink and seals */
+  --paper: #f4efe4;
+  --paper-deep: #ebe4d6;
+  --sheet: #fffdf7;
+  --sheet-raised: #fffefb;
+  --ink: #211e18;
+  --ink-soft: #4b4439;
+  --muted: #746b5c;
+  --faint: #9a8f7d;
+  --line: #ded4c1;
+  --line-strong: #c9bda5;
+  --accent: #bf4a2b;
+  --accent-ink: #8d2f17;
+  --accent-soft: #f4ded5;
+  --accent-contrast: #fff8f2;
+  --prussian: #2c4652;
+  --prussian-soft: #e2e9ea;
+  --gold: #a97d2c;
+  --gold-soft: #f4ead2;
+  --ok: #486a45;
+  --ok-soft: #e5ecdd;
+  --err: #a13727;
+  --err-soft: #f7e1da;
+  --focus-ring: #2c4652;
+
+  /* elevation — paper lifts, never glass */
+  --shadow-1: 0 1px 1px rgba(62, 48, 24, 0.05), 0 6px 18px rgba(62, 48, 24, 0.06);
+  --shadow-2: 0 2px 4px rgba(62, 48, 24, 0.06), 0 18px 44px rgba(44, 33, 14, 0.14);
+  --shadow-3: 0 30px 80px rgba(38, 28, 12, 0.22);
+
+  /* geometry — rectilinear, editorial */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* rhythm */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --measure: 66ch;
+  --shell: 1240px;
+
+  /* motion — one source.  JS reads the *base* values and derives the level;
+     CSS consumes the effective --t-* values which JS rewrites per level. */
+  --motion-base-tap: 90ms;
+  --motion-base-micro: 160ms;
+  --motion-base-base: 280ms;
+  --motion-base-macro: 460ms;
+  --motion-base-stagger: 28ms;
+  --t-tap: 90ms;
+  --t-micro: 160ms;
+  --t-base: 280ms;
+  --t-macro: 460ms;
+  --stagger: 28ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.8, 0.3);
+
+  --finger-pinky: #f6e3e0;
+  --finger-ring: #f7ead8;
+  --finger-middle: #f3eed0;
+  --finger-index: #dfead9;
+  --finger-index-r: #dfe8f4;
+  --finger-ring-r: #e8e2f3;
+  --finger-pinky-r: #f0dfea;
+  --z-masthead: 40;
+  --z-dock: 40;
+  --z-sheet: 80;
+  --z-toast: 95;
+  --z-boot: 100;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #16171b;
+  --paper-deep: #101115;
+  --sheet: #1e2026;
+  --sheet-raised: #23262d;
+  --ink: #f0e8d8;
+  --ink-soft: #cfc5b2;
+  --muted: #a3998a;
+  --faint: #7b7264;
+  --line: #33343b;
+  --line-strong: #464851;
+  --accent: #e0704a;
+  --accent-ink: #f0906e;
+  --accent-soft: #3a2620;
+  --accent-contrast: #1a120e;
+  --prussian: #8fb6c2;
+  --prussian-soft: #22313a;
+  --gold: #d3a455;
+  --gold-soft: #342c1d;
+  --ok: #8fb18a;
+  --ok-soft: #22301f;
+  --err: #e58a76;
+  --err-soft: #3a211c;
+  --focus-ring: #8fb6c2;
+  --finger-pinky: #3a2724;
+  --finger-ring: #3a3022;
+  --finger-middle: #37331f;
+  --finger-index: #24311f;
+  --finger-index-r: #202b37;
+  --finger-ring-r: #2b2536;
+  --finger-pinky-r: #33242d;
+  --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+/* Motion level "off" is written by JS as 0ms; this covers the pre-hydration
+   and no-JS case for people who ask their OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-tap: 1ms;
+    --t-micro: 1ms;
+    --t-base: 1ms;
+    --t-macro: 1ms;
+    --stagger: 0ms;
+  }
+}

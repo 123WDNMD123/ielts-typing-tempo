@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-motion="full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4efe4">
+  <meta name="description" content="Tempo 雅思打字台 —— 用真实雅思语料练习打字，记录每一次进步。词汇、速度测试、分级课程、间隔重复复习都在同一张书桌上。">
+  <title>Tempo · 雅思打字台</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot-mark" aria-hidden="true">
+      <span class="boot-dot"></span><span class="boot-bar"></span><span class="boot-dot"></span>
+    </div>
+    <p class="boot-name">Tempo</p>
+    <p class="boot-line">正在铺开稿纸</p>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header id="masthead" class="masthead"></header>
+    <main id="main" class="main" tabindex="-1"></main>
+    <nav id="dock" class="dock" aria-label="主要导航"></nav>
+  </div>
+
+  <div id="overlay-root" class="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">Tempo 需要 JavaScript 才能运行。请在浏览器设置中启用后刷新页面。</div>
+  </noscript>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
