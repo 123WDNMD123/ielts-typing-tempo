@@ -148,7 +148,7 @@ function renderCourses(ctx) {
           el("span", { class: "work-title", text: batch.title }),
           el("span", { class: "work-sub" },
             el("span", { text: batch.range }),
-            el("span", { text: String(batch.count) + (batch.level === "advanced" ? " 词" : " 项") }),
+            el("span", { text: String(batch.count) + (batch.level === "advanced" ? " 词" : batch.level === "basic" ? " 词" : " 组") }),
             finished ? el("span", { style: { color: "var(--ok)" }, text: "已练过" }) : wasRead ? el("span", { style: { color: "var(--gold)" }, text: "已读" }) : null)),
         el("span", { class: "work-actions" },
           el("span", { class: "chip chip--ghost", text: finished ? "再练一次" : "开练" }),

@@ -18,8 +18,8 @@
   color-scheme: light;
 
   /* type */
-  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
-  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-serif: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans CJK SC", "MiSans", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-phonetic: "StudioPhonetic", "Charis SIL", "Doulos SIL", ui-monospace, monospace;
 

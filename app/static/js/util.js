@@ -211,7 +211,11 @@ export function fmtClock(seconds) {
 
 const DAY_MS = 86400000;
 export function beijingNow(ts) {
-  return new Date((ts || Date.now()) + 8 * 3600000);
+  // Callers pass either epoch seconds (server payloads) or milliseconds
+  // (Date.now / record math). Normalise once so dates never land in 1970.
+  const raw = ts === undefined || ts === null || ts === 0 ? Date.now() : Number(ts);
+  const ms = raw < 1e12 ? raw * 1000 : raw;
+  return new Date(ms + 8 * 3600000);
 }
 
 export function beijingDayKey(ts) {

@@ -8,8 +8,8 @@ import * as api from "../api.js";
 
 const ACCENTS = ["#bf4a2b", "#2c4652", "#486a45", "#a97d2c", "#7a3b5e", "#3b4f8a"];
 
-function row(title, hint, control) {
-  return el("div", { class: "settings-row" },
+function row(title, hint, control, extraClass) {
+  return el("div", { class: "settings-row" + (extraClass ? " " + extraClass : "") },
     el("div", { class: "settings-copy" },
       el("b", { text: title }),
       hint ? el("span", { text: hint }) : null),
@@ -79,7 +79,8 @@ export function openSettings(options) {
           on: {
             input: (event) => updatePrefs({ accent: event.target.value }),
           },
-        })))
+        })),
+      "settings-row--stack")
   );
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

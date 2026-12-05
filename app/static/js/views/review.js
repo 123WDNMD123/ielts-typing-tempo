@@ -297,13 +297,13 @@ export function renderReview(ctx) {
             ["easy", "简单", preview.easy],
           ];
           const row = el("div", { class: "grade-row" });
-          grades.forEach(([grade, label, seconds]) => {
-            const btn = el("button", { class: "grade-btn", type: "button", "data-grade": grade },
+          grades.forEach(([gradeKey, label, seconds]) => {
+            const btn = el("button", { class: "grade-btn", type: "button", "data-grade": gradeKey },
               el("b", { text: label }),
               el("span", { text: seconds ? fmtInterval(seconds) : "" }));
             btn.addEventListener("click", (event) => {
               event.stopPropagation();
-              grade(grade);
+              grade(gradeKey);
             });
             row.appendChild(btn);
           });

@@ -131,14 +131,17 @@ export function renderClassroom(ctx) {
         }))
         : emptyState("还没有学生账号", "管理员创建学生后，这里会出现明细。"));
 
-    bodyHost.replaceChildren(el("div", null, strip, el("div", { class: "class-grid" }, rankPanel, el("div", null,
-      el("section", { class: "panel", style: { padding: "20px" } },
-        el("div", { class: "label", text: "导出与说明" }),
-        el("p", { class: "muted", style: { fontSize: "12.5px", margin: "8px 0 14px" }, text: "CSV 含全部账号的练习明细，导出时会自动转义公式前缀，防止表格注入。" }),
-        isAdmin()
-          ? el("button", { class: "btn btn--sm", type: "button", on: { click: exportCsv } }, icon("download"), "导出成绩 CSV")
-          : el("button", { class: "btn btn--sm", type: "button", disabled: true }, "仅管理员可导出"),
-        el("p", { class: "muted", style: { fontSize: "11px", marginTop: "12px" }, text: "教师可查看全班记录；账号创建、停用、重置密码由管理员完成。" }))))));
+    bodyHost.replaceChildren(el("div", null,
+      strip,
+      el("div", { class: "class-grid" }, rankPanel, el("div", null,
+        el("section", { class: "panel", style: { padding: "20px" } },
+          el("div", { class: "label", text: "导出与说明" }),
+          el("p", { class: "muted", style: { fontSize: "12.5px", margin: "8px 0 14px" }, text: "CSV 含全部账号的练习明细，导出时会自动转义公式前缀，防止表格注入。" }),
+          isAdmin()
+            ? el("button", { class: "btn btn--sm", type: "button", on: { click: exportCsv } }, icon("download"), "导出成绩 CSV")
+            : el("button", { class: "btn btn--sm", type: "button", disabled: true }, "仅管理员可导出"),
+          el("p", { class: "muted", style: { fontSize: "11px", marginTop: "12px" }, text: "教师可查看全班记录；账号创建、停用、重置密码由管理员完成。" })))),
+      listPanel));
   }
 
   function drawUsers() {

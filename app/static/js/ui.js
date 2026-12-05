@@ -142,7 +142,7 @@ export function showSheet(options) {
     closed = true;
     removeTrap();
     if (opts.onClose) opts.onClose();
-    if (!isMobile && triggerRect && motion.on) {
+    if (!isMobile && triggerRect && triggerRect.width > 8 && motion.on) {
       sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: motion.ms(160), fill: "both" });
       scrim.classList.remove("open");
       const to = triggerRect;
@@ -166,7 +166,7 @@ export function showSheet(options) {
   head.querySelector(".icon-btn").addEventListener("click", close);
   scrim.addEventListener("click", close);
 
-  if (!isMobile && triggerRect && motion.on) {
+  if (!isMobile && triggerRect && triggerRect.width > 8 && motion.on) {
     const width = Math.min(440, window.innerWidth);
     const target = { left: window.innerWidth - width, top: 0, width, height: window.innerHeight };
     sheet.style.transition = "none";

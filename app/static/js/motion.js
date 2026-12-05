@@ -179,6 +179,8 @@ class MotionEngine {
     if (!this.on) return;
     const shell = document.createElement("div");
     shell.className = "flight";
+    shell.setAttribute("aria-hidden", "true");
+    shell.inert = true;
     shell.style.left = fromRect.left + "px";
     shell.style.top = fromRect.top + "px";
     shell.style.width = fromRect.width + "px";
@@ -205,16 +207,11 @@ class MotionEngine {
   }
 
   async focusIn(stageEl) {
+    // Chrome fades through the CSS transition tied to .is-focus.  Do not use a
+    // fill:"both" WAAPI animation here: it would keep opacity 0 after focus
+    // exits (that bug hid the result header).
     if (!stageEl) return;
     stageEl.classList.add("is-focus");
-    if (!this.on) return;
-    const chrome = stageEl.querySelectorAll(".stage-chrome");
-    for (const node of chrome) {
-      node.animate(
-        [{ opacity: 1 }, { opacity: 0 }],
-        { duration: this.ms(this.base.micro), easing: this.ease, fill: "both" }
-      );
-    }
   }
 
   async focusOut(stageEl) {

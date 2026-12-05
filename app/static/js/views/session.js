@@ -371,6 +371,9 @@ export function openSession(config) {
     function refreshHud() {
       if (closed) return;
       const snap = engine.snapshot();
+      if (model.engine.mode === "words" && !resultState) {
+        hintText.textContent = "第 " + Math.min(snap.index + 1, snap.total) + " / " + snap.total + " 词 · Space / Enter 继续 · 退格修正不计错";
+      }
       hudWpm.textContent = fmtWpm(snap.wpm);
       hudAcc.textContent = formatAccuracy(snap.accuracy);
       hudTime.textContent = model.engine.durationSec

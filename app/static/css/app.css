@@ -438,7 +438,7 @@ textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
   font-size: 12.5px;
   transition: background var(--t-micro), color var(--t-micro), box-shadow var(--t-micro);
 }
-.seg button[aria-pressed="true"], .seg button.is-active {
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"], .seg button.is-active {
   background: var(--sheet);
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(40, 30, 12, .1);
@@ -536,6 +536,8 @@ textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
 }
 .date-stamp {
   display: inline-flex;
+  white-space: nowrap;
+  flex: none;
   align-items: center;
   gap: 8px;
   color: var(--accent-ink);
@@ -1087,6 +1089,10 @@ textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
 .settings-group { display: grid; gap: 12px; }
 .settings-group > h3 { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.settings-row--stack { flex-direction: column; align-items: stretch; }
+.settings-row--stack .theme-swatch { justify-content: flex-start; flex-wrap: wrap; }
+.settings-row .settings-copy { min-width: 120px; }
+input[type="range"] { accent-color: var(--accent); }
 .settings-row .settings-copy { flex: 1; }
 .settings-row .settings-copy b { display: block; font-size: 13.5px; font-weight: 550; }
 .settings-row .settings-copy span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
@@ -1666,6 +1672,7 @@ textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
 .share-preview { background: var(--sheet); }
 
 .result-wpm { margin-top: 6px; }
+.result:focus, .result:focus-visible { outline: none; }
 .result-badge { display: inline-flex; align-items: center; }
 
 .stage .stage-head { flex-wrap: nowrap; }
