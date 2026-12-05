@@ -28,6 +28,7 @@
 | `22-share.png` | 分享卡预览 |
 | `23-dark-today.png` / `24-dark-stats.png` | 深色主题（独立配色，非反色） |
 | `25-video-frame.png` | 录屏中的专注打字帧 |
+| `26-login-nodemo.png` | 登录框已隐藏演示账号提示（账号仍可用） |
 | `share-card.png` | 1200×675 分享卡原图（不含登录账号） |
 | `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注打字录屏（约 3MB） |
 | `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |
