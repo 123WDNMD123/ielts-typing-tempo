@@ -1,7 +1,7 @@
 set -eu
 mkdir -p /root/tempo
 cd /root/tempo
-curl -sSL --max-time 120 -o /tmp/tempo-main.tar.gz https://codeload.github.com/123WDNMD123/ielts-typing-tempo/tar.gz/refs/heads/main
+curl -sSL --max-time 600 -o /tmp/tempo-main.tar.gz https://codeload.github.com/123WDNMD123/ielts-typing-tempo/tar.gz/refs/heads/main
 tar -xzf /tmp/tempo-main.tar.gz -C /root/tempo --strip-components=1
 mkdir -p /root/tempo/data
 cat >/etc/systemd/system/tempo.service <<'UNIT'
