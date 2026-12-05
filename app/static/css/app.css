@@ -838,7 +838,15 @@ textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
 .grade-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
 .grade-btn[data-grade="again"] b { color: var(--err); }
 .grade-btn[data-grade="easy"] b { color: var(--ok); }
-.review-summary { text-align: center; max-width: 460px; }
+.review-summary {
+  text-align: center;
+  width: min(560px, 100%);
+  padding: clamp(28px, 5vw, 52px) clamp(22px, 4vw, 44px);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
 .review-summary h2 { font-family: var(--font-serif); font-size: 30px; margin-bottom: 8px; }
 .review-summary p { color: var(--muted); }
 

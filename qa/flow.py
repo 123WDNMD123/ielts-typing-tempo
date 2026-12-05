@@ -147,20 +147,28 @@ def main():
         page.click("#start-review")
         page.wait_for_selector(".flash-card", timeout=8000)
         page.screenshot(path=str(SHOTS / "15-review-front.png"))
-        page.keyboard.press("Space")
-        page.wait_for_timeout(700)
-        page.screenshot(path=str(SHOTS / "16-review-back.png"))
-        flipped = page.evaluate("() => document.querySelector('.flash-card').classList.contains('flipped')")
-        grade = page.locator('.grade-btn[data-grade="good"]')
-        has_grade = grade.count() == 1
-        if has_grade:
-            grade.click()
-        page.wait_for_timeout(700)
+        graded = 0
+        flipped_once = False
+        for _ in range(8):
+            if page.locator(".review-summary").count():
+                break
+            page.keyboard.press("Space")
+            page.wait_for_timeout(500)
+            if page.locator(".flash-card.flipped").count():
+                flipped_once = True
+            if not page.locator(".grade-btn[data-grade=\"good\"]").count():
+                break
+            if graded == 0:
+                page.screenshot(path=str(SHOTS / "16-review-back.png"))
+            page.locator('.grade-btn[data-grade="good"]').click()
+            graded += 1
+            page.wait_for_timeout(650)
         summary = page.evaluate("""() => ({
             text: (document.querySelector('.review-summary h2') || {}).textContent || '',
             stage: !!document.querySelector('.review-stage')
         })""")
-        rec("review.flip_grade", flipped and has_grade and "完成" in summary["text"], summary)
+        rec("review.flip_grade", flipped_once and graded >= 1 and "完成" in summary["text"],
+            {"graded": graded, **summary})
         page.screenshot(path=str(SHOTS / "17-review-summary.png"))
         if page.locator(".review-summary .btn:has-text('返回生词本')").count():
             page.click(".review-summary .btn:has-text('返回生词本')")

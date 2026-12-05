@@ -4,6 +4,7 @@ import { state, isAdmin, isStaff } from "../store.js";
 import { roomHead, emptyState, loadingState, recordRows } from "../parts.js";
 import * as api from "../api.js";
 import { showDialog, setBusy, toast as uiToast, confirmAction } from "../ui.js";
+import motion from "../motion.js";
 
 const ROLE_LABEL = { student: "学生", teacher: "教师", admin: "管理员" };
 
@@ -142,6 +143,7 @@ export function renderClassroom(ctx) {
             : el("button", { class: "btn btn--sm", type: "button", disabled: true }, "仅管理员可导出"),
           el("p", { class: "muted", style: { fontSize: "11px", marginTop: "12px" }, text: "教师可查看全班记录；账号创建、停用、重置密码由管理员完成。" })))),
       listPanel));
+    motion.enterStagger(bodyHost);
   }
 
   function drawUsers() {

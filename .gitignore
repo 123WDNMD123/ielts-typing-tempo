@@ -7,3 +7,6 @@ qa/artifacts/
 *.db-wal
 *.db-shm
 .DS_Store
+
+qa/axe.min.js
+qa/*.json

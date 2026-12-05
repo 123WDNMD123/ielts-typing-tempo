@@ -257,10 +257,12 @@ export function renderReview(ctx) {
       const info = content.wordInfo(card.word);
       const ipa = card.p || (info && info.p) || "";
       const def = card.d || (info && info.d) || "释义待补";
+      const flipBtn = el("button", { class: "btn btn--primary btn--sm mt-3", type: "button", text: "翻面看释义" });
       const front = el("div", { class: "flash-face" },
         el("div", { class: "flash-word", text: card.word }),
         ipa ? el("div", { class: "flash-ipa", text: ipa }) : null,
-        el("div", { class: "flash-hint", text: "空格 / 点击卡片翻面" }));
+        el("div", { class: "flash-hint", text: "空格 / 点击卡片翻面" }),
+        flipBtn);
       const preview = card.preview || {};
       const back = el("div", { class: "flash-face flash-face--back" },
         el("div", { class: "flash-meaning", text: def }),
@@ -271,6 +273,10 @@ export function renderReview(ctx) {
         el("div", { class: "flash-count", text: `${index + 1} / ${cards.length}` }));
       const cardEl = el("div", { class: "flash-card" }, front, back);
       const flipHint = el("p", { class: "muted", style: { textAlign: "center", marginTop: "12px", fontSize: "12px" }, text: "空格翻面 · 1–4 自评 · Esc 退出" });
+      flipBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!flipped) cardEl.click();
+      });
       cardEl.addEventListener("click", () => {
         if (flipped) return;
         flipped = true;
@@ -278,6 +284,10 @@ export function renderReview(ctx) {
         audio.flip();
         announce("已翻面：" + def);
         renderGradeBar();
+        setTimeout(() => {
+          const first = gradeHost.querySelector("button");
+          if (first) first.focus({ preventScroll: true });
+        }, 80);
       });
       const gradeHost = el("div");
       const wrap = el("div", { class: "flash-wrap" }, cardEl, flipHint, gradeHost);

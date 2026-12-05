@@ -24,6 +24,7 @@ REPO = "ielts-typing-tempo"
 BRANCH = "main"
 SKIP_DIRS = {".git", ".secrets", "__pycache__", ".idea", ".vscode", "node_modules"}
 SKIP_DIRS_REL = {"app/data", "qa/artifacts"}
+SKIP_FILES = {"qa/axe.min.js"}
 
 CTX = ssl.create_default_context()
 CTX.check_hostname = False
@@ -81,6 +82,8 @@ def iter_files():
         if any(part == "__pycache__" or part.endswith(".pyc") for part in parts):
             continue
         if any(rel == skip or rel.startswith(skip + "/") for skip in SKIP_DIRS_REL):
+            continue
+        if rel in SKIP_FILES:
             continue
         if rel.startswith(".") and rel not in (".gitignore",):
             continue
