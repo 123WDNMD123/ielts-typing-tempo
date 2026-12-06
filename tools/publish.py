@@ -84,6 +84,8 @@ def iter_files():
             continue
         if any(rel == skip or rel.startswith(skip + "/") for skip in SKIP_DIRS_REL):
             continue
+        if ".virtfs_metadata" in rel.split("/"):
+            continue
         if rel in SKIP_FILES:
             continue
         if rel.startswith(".") and rel not in (".gitignore",):

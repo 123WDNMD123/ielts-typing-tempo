@@ -41,6 +41,7 @@ Tempo v1.1.0 的验收产物。功能回归运行在与生产同代码的隔离�
 | `35-effects-stats-counting.png` | v1.1 手记汇总数字计数中（路由过渡帧） |
 | `36-effects-stats-final.png` | v1.1 手记汇总数字落定 |
 | `37-effects-result.png` | v1.1 结算 WPM 数字计数落定 |
+| `38-prod-effects-today.png` | v1.1 生产实例（`:8200`）今日页：标题遮罩落定、台灯可见 |
 | `share-card.png` | 1200×675 分享卡原图（不含登录账号） |
 | `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注打字录屏（约 3MB） |
 | `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |
