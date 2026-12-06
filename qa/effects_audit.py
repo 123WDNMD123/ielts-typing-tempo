@@ -57,7 +57,7 @@ def main():
             ? document.querySelector('.room-title').getAttribute('aria-label') : null,
           overflow: document.documentElement.scrollWidth - innerWidth
         })""")
-        rec("effects.text_masks", initial["titleMasks"] >= 1 and initial["sentenceMasks"] >= 1 and initial["overflow"] <= 1,
+        rec("effects.text_masks", initial["titleMasks"] >= 1 and initial["sentenceMasks"] == 0 and initial["overflow"] <= 1,
             initial)
         page.screenshot(path=str(SHOTS / "33-effects-today.png"))
 
@@ -83,7 +83,7 @@ def main():
           const el = document.querySelector('.sentence-actions [data-magnet]');
           return {translate: el.style.translate, transition: el.style.transition};
         }""")
-        nums = [float(x) for x in __import__("re").findall(r"-?\\d+(?:\\.\\d+)?", magnet["translate"])] if magnet["translate"] else []
+        nums = [float(part) for part in magnet["translate"].replace("px", " ").replace(",", " ").split()] if magnet["translate"] else []
         rec("effects.magnet", bool(nums) and max(abs(v) for v in nums) <= 4.01 and any(abs(v) > 0.1 for v in nums),
             magnet)
         page.mouse.move(5, 5)

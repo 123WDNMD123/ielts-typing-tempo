@@ -158,9 +158,12 @@ def main():
 
         # ---------- frame budget during rapid switching + long tasks
         page.evaluate("""() => {
+          if (window.__po) { try { window.__po.disconnect(); } catch (err) {} }
           window.__lt = [];
           window.__po = new PerformanceObserver(list => { for (const e of list.getEntries()) window.__lt.push(e.duration); });
-          try { window.__po.observe({type: 'longtask', buffered: true}); } catch (err) {}
+          // buffered:false — only long tasks caused by the rapid switches below,
+          // not by initial boot / earlier settings tests.
+          try { window.__po.observe({type: 'longtask', buffered: false}); } catch (err) {}
         }""")
         fps = page.evaluate("""() => new Promise(resolve => {
           let frames = 0; const t0 = performance.now();

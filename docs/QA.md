@@ -1,8 +1,8 @@
 # QA 报告 · Tempo 雅思打字台
 
 - 日期：2026-12-06（北京时间）
-- 版本：v1.0.1（设置面板边框跳变修复）
-- 说明：为避免触碰线上账号与成绩，v1.0.1 全量回归运行在与生产同代码、同静态资源的隔离实例 `:8201`（QA 数据库）上；`:8200` 生产实例仅做只读冒烟。
+- 版本：v1.1.0（ReactBits 视效适配：文字遮罩、数字滚动、磁吸、纸张台灯）
+- 说明：为避免触碰线上账号与成绩，v1.1.0 全量回归运行在与生产同代码、同静态资源的隔离实例 `:8202`（QA 数据库）上；`:8200` 生产实例仅做只读冒烟与设置专项复测。
 - 环境：阿里云 ECS（Alibaba Cloud Linux 8，Python 3.11.13），Chromium 133.0.6943.141，Playwright 1.65.3（`/root/qa/venv`），无头模式
 - 线上地址：<http://47.120.61.237:8200/>
 - 源码：<https://github.com/123WDNMD123/ielts-typing-tempo>
@@ -22,6 +22,7 @@
 | 无障碍 axe（`qa/a11y.py`） | 11 个表面 | **11 / 11，0 violations** | `a11y.json` |
 | 分享卡（`qa/share.py`） | 3 | **3 / 3** | `share-card.png` |
 | 设置飞行专项（`qa/settings_audit.py`，1568×1045） | 6 | **6 / 6** | `27…32-settings-*.png` |
+| 视效专项（`qa/effects_audit.py`） | 8 | **8 / 8** | `33…37-effects-*.png` |
 | 深色主题（`qa/theme.py`） | 2 | **2 / 2** | `23…24*.png` |
 | 静态审计（`tools/audit.py`） | 资源/占位/外链/控制台 | **PASS** | §7 |
 | JS 语法（`tools/jscheck.py`，esprima） | 21 个模块 | **21 / 21** | §7 |
@@ -44,7 +45,7 @@
 
 ## 5. 核心流程（11/11）
 
-- 词汇练习真打 10 个词（235ms/字符）：每个词完成后出现词卡，Space 继续；结算 WPM **45.5**、准确率、保存状态「已保存 · 刷新个人最佳」；
+- 词汇练习真打 10 个词（225ms/字符）：每个词完成后出现词卡，Space 继续；结算 WPM 约 **49**、准确率、保存状态「已保存 · 刷新个人最佳」；
 - API 复核：`records=1`、`mode=daily`；刷新后手记表格仍有 1 行；
 - 速度测试：点击开始后不立即计时；按下第一个键后 HUD 从 `1:00` 变为 `59s`，且进入专注布局；Esc → 离开确认 → 退出；
 - 复习：2 张到期卡，翻面后出现四档间隔，选择「良好」两次，总结「完成 2 个词」；
@@ -59,7 +60,7 @@
 | A→B→A 连切 30 次 | 终态正确，`view-layer=1`，残留=0 |
 | 设置面板飞行 | 首帧矩形误差 **0 / 0 / 0 / 0 px**；落定后飞行壳=0；右侧/顶部/底部接缝 **0 px** |
 | 专注模式 | 首键进入；打字区 rect 变化 **0 px**；`activeElement` 始终 `TEXTAREA`；Esc 退出后仍为输入框 |
-| 帧预算 | 1.2s 内 73 帧（≈60.4fps）；长任务 89 / 63 / 54 ms，均 <100ms |
+| 帧预算 | 1.2s 内 73 帧（≈60.8fps）；仅统计快速连切期间的长任务：**0 条**（>100ms 的长任务为 0） |
 | 关闭档 | `data-motion=off`，无 `is-entering`，切换后 1 层、无内联样式 |
 | 系统减弱动效 | `prefers-reduced-motion: reduce` → 强制 `data-motion=off` |
 | console | 0 |
@@ -67,6 +68,16 @@
 > 设置专项在 1568×1045（与问题截图同视口）复测：飞行壳 `border-radius: 0px` / `border: 0px`，与侧页同纸色；关闭 70ms 时已无飞行壳，真实面板 `translateX` 滑出，无空框残影。
 >
 > 无头 Chromium 的帧率与真实设备不完全等价；60fps 目标在普通笔记本/中端手机仍建议真机复测。
+
+## 6.1 v1.1.0 视效专项（8/8）
+
+| 效果 | 实测 |
+|---|---|
+| 文字遮罩 / 错峰 | 房间标题拆成 4 个遮罩；最终文本、`aria-label` 与无遮罩布局一致；桌面/移动端无横向溢出；关闭档与 `prefers-reduced-motion` 下不拆分 |
+| 数字滚动 | 手记 4 个汇总数字运行中（如 3 → 10、143 → 1,403），落定为终值；视觉数字 `aria-hidden`，旁边 `sr-only` 提供终值；关闭档直接显示终值 |
+| 磁吸 | 仅精确指针；实测位移 3.9 / -1.26px（上限 4px）；移出后回零；触屏不启用 |
+| 纸张台灯 | 指针进入今日句卡后光斑 `opacity≈0.99` 并跟随指针；只移动 `transform`，不移动文字 |
+| 关闭档 / 系统减弱 | 无遮罩、无计数动画、台灯 `display:none`；标题与数字直接落位 |
 
 ## 7. 静态与语法
 
@@ -77,16 +88,16 @@
 
 ## 8. Lighthouse
 
-在服务器上安装 Node 22 + Lighthouse 12.2.1，对 `http://127.0.0.1:8200/` 以 **移动端默认配置** 运行（Chromium 133 headless）：
+在服务器上安装 Node 22 + Lighthouse 12.2.1，对 v1.1.0 隔离实例以 **移动端默认配置** 运行（Chromium 133 headless）：
 
 | 类别 | 得分 |
 |---|---|
-| Performance | **96** |
+| Performance | **95** |
 | Accessibility | **100** |
 | Best Practices | **100** |
 | SEO | **100** |
 
-关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100（v1.0.1 复测 Performance 96，其余 100）；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
+关键指标：FCP 98、LCP 88、TBT 100、CLS 100、Speed Index 100（v1.1.0 复测 Performance 95，其余 100）；`target-size`、`color-contrast`、`aria-*`、`heading-order` 均 100。原始报告见 `docs/evidence/lighthouse.json`。
 
 ## 9. 截图清单（docs/evidence）
 

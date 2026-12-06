@@ -6,7 +6,7 @@
 >
 > **源码仓库**：<https://github.com/123WDNMD123/ielts-typing-tempo>
 >
-> **当前版本**：v1.0.1 · [更新记录](docs/CHANGELOG.md)
+> **当前版本**：v1.1.0 · [更新记录](docs/CHANGELOG.md)
 >
 > 这是对参考项目 `ielts-typing-practice` 的一次**从头重构**：信息架构、视觉语言与动效编排全部重做，只迁移语料数据与功能清单。后端仍坚持零第三方依赖（Python 标准库 + SQLite），前端是原生 ES Modules，**无构建步骤、无 CDN**。
 

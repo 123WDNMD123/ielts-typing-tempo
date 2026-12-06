@@ -63,6 +63,10 @@ CSS 组件只消费 `--t-tap / --t-micro / --t-base / --t-macro / --stagger`，�
 | `motion.enterStagger(root)` | 给 `[data-stagger]` 组标记入场 |
 | `motion.transitionView(out, in, dir)` | 房间切换：旧页 0.72D 淡出上移，新页 D 淡入上浮；代际号可打断 |
 | `motion.flyTo(fromRect, toRect, duration)` | 独立飞行壳做非等比几何插值 |
+| `motion.revealText(root)` | 将 `[data-reveal-text]` 拆成词/短语遮罩，向上揭示；关闭档不拆分 |
+| `motion.countNumbers(root)` / `countTo` | 数字从 0 计数到终值；单一 rAF；屏幕阅读器保留 `sr-only` 终值 |
+| `motion.bindMagnets(root)` | `[data-magnet]` 精确指针磁吸，最大 4px；触屏/关闭档跳过 |
+| `motion.bindLamps(root)` | `[data-lamp]` 纸张台灯高光，只移动一个 `translate3d` 光斑 |
 | `motion.focusIn / focusOut(stage)` | 半专注：chrome 淡出、打字区不动 |
 | `motion.startLoop(name, fn)` | 单 rAF 注册；隐藏暂停、恢复续接 |
 | `motion.stopLoop(name)` | 注销循环；无循环时 cancelAnimationFrame |
@@ -82,7 +86,9 @@ CSS 组件只消费 `--t-tap / --t-micro / --t-base / --t-macro / --stagger`，�
 | 词卡 | 8px 上浮 + 淡入；不改变打字区布局 | D |
 | 复习翻面 | rotateY 0→180（3D，背面内容预旋转）；Esc 直接退出 | macro |
 | 半专注 | chrome opacity → 0 / −4px；打字区边框与底色淡出；**宽度与光标不动** | D |
-| 结果 | 结算面板进入；刷新最佳时 WPM 数字做一次 1.2s 印章式缩放 | 1.2s |
+| 结果 | 结算面板进入；WPM 等数字 700ms 计数；刷新最佳时做一次印章式缩放 | 700ms / 1.2s |
+| 标题 | 房间标题按 `Intl.Segmenter` 词/短语拆分遮罩，480ms 向上揭示，28ms 错峰 | 480ms + stagger |
+| 台灯 | 今日句卡片的暖光跟随指针；仅一个光斑移动 `translate3d`，淡入淡出只动 opacity | pointer |
 | Toast | 底部 8px 上浮 + 淡出 | D |
 
 所有几何飞行只作用于 `.flight` 壳（`position: fixed`，仅背景、边框、圆角），真实面板只做 opacity 淡入，因此文字永不被拉伸。

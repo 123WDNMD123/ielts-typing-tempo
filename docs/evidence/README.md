@@ -1,7 +1,7 @@
 # Tempo · QA 证据
 
 本目录是真实浏览器（Chromium 133 / Playwright 1.65.3）在阿里云 ECS 上对
-Tempo v1.0.1 的验收产物。功能回归运行在与生产同代码的隔离实例 `:8201`，避免触碰线上账号与成绩；
+Tempo v1.1.0 的验收产物。功能回归运行在与生产同代码的隔离实例 `:8201`，避免触碰线上账号与成绩；
 `26-login-nodemo.png` 取自线上 `:8200`。
 
 | 文件 | 说明 |
@@ -36,6 +36,11 @@ Tempo v1.0.1 的验收产物。功能回归运行在与生产同代码的隔离�
 | `30-settings-open-settled.png` | 设置落定 |
 | `31-settings-close-mid.png` | 关闭中：真实面板滑出，无空飞行壳 |
 | `32-settings-dark-open.png` | 深色主题设置打开 |
+| `33-effects-today.png` | v1.1 房间标题遮罩落定后的今日页 |
+| `34-effects-lamp.png` | v1.1 纸张台灯跟随指针（今日句卡片） |
+| `35-effects-stats-counting.png` | v1.1 手记汇总数字计数中（路由过渡帧） |
+| `36-effects-stats-final.png` | v1.1 手记汇总数字落定 |
+| `37-effects-result.png` | v1.1 结算 WPM 数字计数落定 |
 | `share-card.png` | 1200×675 分享卡原图（不含登录账号） |
 | `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注打字录屏（约 3MB） |
 | `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |

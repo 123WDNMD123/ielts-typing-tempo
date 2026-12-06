@@ -72,7 +72,7 @@ export function renderToday(ctx) {
       el("div", { class: "sheet-meta" },
         el("span", { class: "date-stamp" }, icon("calendar"), "每日一句 · " + (expr.topic || "IELTS")),
         el("span", { text: wordCount + " 词 · 约 20 秒" })),
-      el("h2", { class: "sentence-en", id: "sentence-title", "data-reveal-text": "" },
+      el("h2", { class: "sentence-en", id: "sentence-title" },
         el("span", { class: "mark", text: "「" }),
         expr.en,
         el("span", { class: "mark", text: "」" })),
@@ -89,7 +89,6 @@ export function renderToday(ctx) {
             renderSentence();
             if (sentencePanel.isConnected) {
               delete sentencePanel.dataset.lampBound;
-              motion.revealText(sentencePanel);
               motion.bindMagnets(sentencePanel);
               motion.bindLamps(sentencePanel);
             }
