@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Dark theme render + axe check."""
 import json
-import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
+AXE = Path(__file__).resolve().parent / "axe.min.js"
 results = []
 
 
@@ -21,7 +24,7 @@ def main():
         b = p.chromium.launch(executable_path="/usr/bin/chromium-browser", headless=True,
                               args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = b.new_context(viewport={"width": 1440, "height": 900})
-        ctx.request.post(BASE + "/api/auth/login", data={"username": "student01", "password": "Tempo-2026!"})
+        ctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
         ctx.request.put(BASE + "/api/prefs", data={"theme": "dark"})
         page = ctx.new_page()
         errs = []
@@ -38,7 +41,9 @@ def main():
         page.click(".rooms button:has-text('手记')")
         page.wait_for_timeout(700)
         page.screenshot(path=str(SHOTS / "24-dark-stats.png"))
-        page.add_script_tag(url=BASE + "/qa/axe.min.js")
+        if not AXE.is_file():
+            raise SystemExit("缺少 qa/axe.min.js（本地 axe-core，不入库）；不再通过 HTTP /qa 目录加载")
+        page.add_script_tag(path=str(AXE))
         violations = page.evaluate("""async () => (await axe.run(document,{resultTypes:['violations']})).violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.slice(0,3).map(n=>n.target)}))""")
         serious = [v for v in violations if v["impact"] in ("serious", "critical")]
         rec("theme.dark", state["theme"] == "dark" and state["bg"] != "rgb(244, 239, 228)" and not serious,

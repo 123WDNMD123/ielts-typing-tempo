@@ -6,7 +6,7 @@
 >
 > **源码仓库**：<https://github.com/123WDNMD123/ielts-typing-tempo>
 >
-> **当前版本**：v1.1.0 · [更新记录](docs/CHANGELOG.md) · [Release v1.1.0](https://github.com/123WDNMD123/ielts-typing-tempo/releases/tag/v1.1.0)
+> **当前版本**：v1.1.1 · [更新记录](docs/CHANGELOG.md) · [Release v1.1.1](https://github.com/123WDNMD123/ielts-typing-tempo/releases/tag/v1.1.1)
 >
 > 这是对参考项目 `ielts-typing-practice` 的一次**从头重构**：信息架构、视觉语言与动效编排全部重做，只迁移语料数据与功能清单。后端仍坚持零第三方依赖（Python 标准库 + SQLite），前端是原生 ES Modules，**无构建步骤、无 CDN**。
 
@@ -17,7 +17,7 @@
 - [产品概念](#产品概念)
 - [功能](#功能)
 - [快速开始](#快速开始)
-- [演示账号](#演示账号)
+- [演示账号](#账号与种子)
 - [项目结构](#项目结构)
 - [设计系统](#设计系统)
 - [动效引擎](#动效引擎)
@@ -102,9 +102,10 @@ python3 app/server.py --port 8200
 
 ## 账号与种子
 
-- 首次启动空库会创建学生 / 教师 / 管理员各一个种子账号；仅用于本地与验收环境，密码定义在 `app/core.py` 的 `DEMO_ACCOUNTS`。
+- 首次启动空库会创建学生 / 教师 / 管理员各一个种子账号；仅用于本地与验收环境，口令不在仓库或文档中记录。
 - 生产环境请设置 `TEMPO_SEED=0`，由管理员在「教室」中创建真实账号并立即修改初始密码。
-- 登录页不展示任何演示账号提示；线上账号与密码由管理员维护，本文档不再公开。
+- 登录页不展示任何演示账号提示；线上账号与密码由管理员维护，本文档不公开任何口令。
+- 浏览器 QA 的账号与口令只从 `TEMPO_QA_USER` / `TEMPO_QA_PASSWORD`（教师、管理员可分别用 `TEMPO_QA_TEACHER_*`、`TEMPO_QA_ADMIN_*`）环境变量读取；仓库、文档、提交与日志中都不保存明文口令。
 
 ## 项目结构
 
@@ -118,7 +119,7 @@ app/
   static/
     index.html
     css/tokens.css       # 设计令牌（颜色/字体/间距/圆角/动效）
-    css/app.css          # 版式与组件（约 1900 行）
+    css/app.css          # 版式与组件（约 1802 行）
     data/content.json    # 迁移语料：1262 词条 / 547 学术词 / 176 词组 / 32 篇 / 64 表达
     assets/phonetic.woff2# IPA 音标字体（约 7.4KB，离线）
     js/
@@ -131,15 +132,24 @@ app/
       api.js ui.js util.js store.js parts.js share.js
       views/             # today / practice / library / review / stats / classroom / session / settings / auth
 qa/
+  _isolation.py          # QA 隔离：BASE 默认 8202、生产闸、凭据与截图目录
   smoke.py               # 启动/登录/全部栏目/设置/移动端
   flow.py                # 真实打字→保存→刷新、速度首键、复习、教师/管理员
   motion.py              # 连切/ABA/设置飞行/专注/帧预算/关闭档/减弱动效
-  a11y.py                # axe 全表面扫描
+  a11y.py                # axe 全表面扫描（本地 axe.min.js）
   share.py               # 分享卡 1200×675 与下载
   theme.py               # 深色主题渲染 + axe
+  settings_audit.py      # 设置面板开合飞行专项（1568×1045）
+  effects_audit.py       # 视效专项：遮罩/计数/磁吸/台灯
+  visual.py              # 证据截图采集
+  record.py              # 录屏（webm）
+  api_inproc.py          # 进程内 HTTP 断言（不需要端口/浏览器）
+  shots/                 # 本地截图产物（gitignore，不写进 app/static）
 tools/
   extract_content.py     # 参考语料 → content.json
+  seed_demo.py           # 仅演示库：生成学生历史（幂等）
   publish.py             # 无 git 环境下经 GitHub API 发布
+  deploy_remote.sh       # 生产发布：备份数据库 → 切代码 → 重启 → 校验版本
   audit.py               # 资源/占位/外链/控制台扫描
   jscheck.py             # 离线 esprima ES Module 语法检查
 ```
@@ -197,13 +207,14 @@ python3 tools/extract_content.py <data.js> app/static/data/content.json
 | POST | `/api/auth/register` | 学生注册 |
 | POST | `/api/auth/login` / `logout` | 登录 / 退出 |
 | POST | `/api/auth/profile` / `password` | 改名 / 改密 |
-| GET/POST/PUT | `/api/records` | 成绩列表 / 保存 / 清空 |
+| GET/POST/DELETE | `/api/records` | 成绩列表 / 保存 / 清空 |
 | GET | `/api/summary` / `streak` | 汇总 / 打卡 |
 | GET/POST/DELETE | `/api/favs` | 生词本 |
 | POST | `/api/favs/mistakes` | 错词回流 |
 | GET | `/api/srs/due` / `state` | 到期卡片 / 状态 |
 | POST | `/api/srs/review` / `reset` | 四档自评 / 重置进度 |
-| GET/POST/DELETE | `/api/keyerrors` | 错键统计 |
+| GET/DELETE | `/api/keyerrors` | 错键统计读取 / 清空 |
+| POST | `/api/keyerrors/merge` | 错键统计合并上报 |
 | GET/PUT | `/api/prefs` | 偏好 |
 | GET | `/api/teacher/students` / `records` | 班级 / 学生记录 |
 | GET/POST/PATCH/DELETE | `/api/admin/users` | 账号管理 |
@@ -214,35 +225,41 @@ python3 tools/extract_content.py <data.js> app/static/data/content.json
 ```bash
 TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python3 -m unittest app.tests.test_core -v
 TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python3 -m unittest app.tests.test_api -v
+python3 qa/api_inproc.py                 # 进程内 HTTP 断言（无需端口/浏览器）
 python3 tools/jscheck.py                 # esprima 语法检查（离线 vendor）
 python3 tools/audit.py                   # 资源引用 / 占位文案 / 控制台扫描
 ```
 
-真实浏览器 QA 在服务器上用 Playwright + Chromium 完成，脚本与截图见 `qa/`（部署后）。结果见 [docs/QA.md](docs/QA.md)。
+真实浏览器 QA 在服务器上用 Playwright + Chromium 完成：默认指向隔离实例 `BASE=http://127.0.0.1:8202`，账号口令只从 `TEMPO_QA_*` 环境变量读取；脚本启动时会拒绝指向 `:8200` 或非本机地址的 BASE，确需检查生产须显式 `TEMPO_ALLOW_PROD=1`。截图写入 `qa/shots/`（gitignore，不随静态目录发布）。结果见 [docs/QA.md](docs/QA.md)。
 
 ## 部署
 
-单机 systemd：
-
 ```bash
-sudo mkdir -p /root/tempo/data
-sudo cp -r . /root/tempo
-sudo tee /etc/systemd/system/tempo.service <<'UNIT'
+bash tools/deploy_remote.sh
+```
+
+脚本固定顺序：① 用 SQLite `.backup` 把 `data/tempo.db` 备份到 `/root/tempo-backups/tempo-<时间戳>.db`（WAL 安全，先备份再下载）；② 下载 main 到临时目录解包，删除 `app/static/qa`；③ 停服后只替换代码/文档，`data/` 与 `.secrets/` 原样保留；④ 写入 systemd 单元（Python 3.11、`:8200`、`TEMPO_PBKDF2_ROUNDS=210000`、`TEMPO_SEED=0`、`Restart=always`）并重启；⑤ 校验 `/api/health` 的版本，失败时打印备份路径与回滚提示，不自动回滚数据库。
+
+手工等价单元：
+
+```ini
 [Unit]
 Description=Tempo IELTS typing desk
 After=network.target
+
 [Service]
 WorkingDirectory=/root/tempo
 ExecStart=/usr/bin/python3.11 app/server.py --port 8200 --db /root/tempo/data/tempo.db
+Environment=TEMPO_PBKDF2_ROUNDS=210000
+Environment=TEMPO_SEED=0
 Restart=always
 RestartSec=2
+
 [Install]
 WantedBy=multi-user.target
-UNIT
-sudo systemctl daemon-reload && sudo systemctl enable --now tempo
 ```
 
-备份：直接复制 `data/tempo.db`（先 `sqlite3 tempo.db ".backup ..."` 更稳），同时保留 `app/static/data/content.json` 与代码版本。无 HTTPS 时 Cookie 不带 Secure；生产建议在前置 Nginx 终止 TLS 并加 `X-Forwarded-Proto: https`。
+备份：WAL 模式下不要直接复制 `tempo.db`（会漏掉 `-wal` 中的数据），用 `sqlite3 data/tempo.db ".backup '/root/tempo-backups/tempo-$(date +%Y%m%d-%H%M%S).db'"` 或 `VACUUM INTO`；发布脚本已内置。无 HTTPS 时 Cookie 不带 Secure；生产建议在前置 Nginx 终止 TLS 并加 `X-Forwarded-Proto: https`。
 
 ## 安全
 
@@ -254,6 +271,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now tempo
 - CSV 公式前缀（`= + - @ \t \r`）加 `'`；文本字段按 CSV 规则转义。
 - 静态路径规范化 + 目录穿越拦截；请求体上限 256KB。
 - 错键统计只保存单个可打印 ASCII 键位，不保存输入文本。
+- 成绩防伪：前端拦截 paste/拖放，服务端按字符数与用时复算并拒绝异常 WPM/准确率（v1.1.1）。
+- QA 隔离：`qa/*` 默认只连本机 `:8202` 隔离实例；`/qa/` 静态目录返回 404；浏览器 QA 口令只从 `TEMPO_QA_*` 环境变量读取。
+- 发布链路：`tools/deploy_remote.sh` 先备份数据库再切代码，`TEMPO_SEED=0` 禁止在生产写入演示账号。
 
 ## 已知限制
 
@@ -262,6 +282,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now tempo
 - 发音依赖浏览器 `SpeechSynthesis` 的英语语音；不可用时按钮会明确提示并保留音标/释义。
 - 分级课程的 547 个学术词中约 84 条在参考语料中没有释义，因此只作为打字材料，不进入释义词表。
 - 演示账号仅用于验收；上线后请修改或关闭种子。
+- 浏览器 QA 依赖 Playwright + Chromium，且 `qa/axe.min.js` 需在本地放置（不入库）；干净 clone 不能直接跑浏览器套件。
 
 ## 致谢
 

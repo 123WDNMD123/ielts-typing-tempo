@@ -3,6 +3,7 @@ __pycache__/
 app/data/
 .secrets/
 qa/artifacts/
+qa/shots/
 *.db
 *.db-wal
 *.db-shm

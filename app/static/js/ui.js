@@ -6,6 +6,25 @@ import motion from "./motion.js";
 const root = () => document.getElementById("overlay-root");
 const toastRoot = () => document.getElementById("toast-root");
 
+/* Every dialog/sheet gets a unique labelledby id: nested confirms used to
+   duplicate #dlg-title, so the top layer pointed at the wrong heading. */
+let dialogSeq = 0;
+const openLayers = [];
+
+function nextDialogId(prefix) {
+  dialogSeq += 1;
+  return prefix + "-" + dialogSeq;
+}
+
+function isTopLayer(node) {
+  return openLayers[openLayers.length - 1] === node;
+}
+
+function dropLayer(node) {
+  const index = openLayers.lastIndexOf(node);
+  if (index >= 0) openLayers.splice(index, 1);
+}
+
 export function toast(message, kind, options) {
   const opts = options || {};
   const host = toastRoot();
@@ -41,7 +60,11 @@ function focusables(container) {
 function trap(container, onEscape) {
   const handler = (event) => {
     if (event.key === "Escape") {
+      /* Only the topmost overlay reacts: a confirm opened from a dialog must
+         close itself, leaving the dialog underneath open. */
+      if (!isTopLayer(container)) return;
       event.preventDefault();
+      event.stopPropagation();
       onEscape();
       return;
     }
@@ -65,16 +88,17 @@ function trap(container, onEscape) {
 export function showDialog(options) {
   const opts = options || {};
   const previous = document.activeElement;
+  const titleId = nextDialogId("dlg-title");
   const scrim = el("div", { class: "scrim" });
   const dialog = el("div", {
     class: "dialog" + (opts.wide ? " dialog--wide" : ""),
     role: "dialog",
     "aria-modal": "true",
-    "aria-labelledby": "dlg-title",
+    "aria-labelledby": titleId,
   });
   const head = el("div", { class: "dialog-head" },
     el("div", null,
-      el("h2", { id: "dlg-title", text: opts.title || "" }),
+      el("h2", { id: titleId, class: "dialog-title", text: opts.title || "" }),
       opts.subtitle ? el("p", { text: opts.subtitle }) : null),
     el("button", { class: "icon-btn dialog-close", type: "button", "aria-label": "关闭" }, icon("x"))
   );
@@ -84,11 +108,13 @@ export function showDialog(options) {
   if (opts.foot) foot.appendChild(opts.foot);
   dialog.append(head, body, foot);
   root().append(scrim, dialog);
+  openLayers.push(dialog);
 
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
+    dropLayer(dialog);
     removeTrap();
     dialog.classList.remove("open");
     scrim.classList.remove("open");
@@ -114,17 +140,18 @@ export function showDialog(options) {
 export function showSheet(options) {
   const opts = options || {};
   const previous = document.activeElement;
+  const titleId = nextDialogId("sheet-title");
   const triggerRect = opts.triggerRect || (document.activeElement ? document.activeElement.getBoundingClientRect() : null);
   const scrim = el("div", { class: "scrim" });
   const sheet = el("div", {
     class: "sheet",
     role: "dialog",
     "aria-modal": "true",
-    "aria-labelledby": "sheet-title",
+    "aria-labelledby": titleId,
   });
   const head = el("div", { class: "sheet-head" },
     el("div", null,
-      el("h2", { id: "sheet-title", text: opts.title || "" }),
+      el("h2", { id: titleId, class: "sheet-title", text: opts.title || "" }),
       opts.subtitle ? el("p", { class: "muted", style: { fontSize: "12px", marginTop: "3px" }, text: opts.subtitle }) : null),
     el("button", { class: "icon-btn", type: "button", "aria-label": "关闭" }, icon("x"))
   );
@@ -134,6 +161,7 @@ export function showSheet(options) {
   if (opts.foot) foot.appendChild(opts.foot);
   sheet.append(head, body, foot);
   root().append(scrim, sheet);
+  openLayers.push(sheet);
   const isMobile = window.matchMedia("(max-width: 620px)").matches;
 
   let closed = false;
@@ -157,6 +185,7 @@ export function showSheet(options) {
   const close = () => {
     if (closed) return;
     closed = true;
+    dropLayer(sheet);
     removeTrap();
     if (opts.onClose) opts.onClose();
     if (flightShell) {

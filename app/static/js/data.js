@@ -134,7 +134,20 @@ export function reportMistakeWords(words) {
   flushQueues();
 }
 
-export async function flushQueues() {
+let flushInFlight = null;
+
+export function flushQueues() {
+  /* One settlement must report at most once: concurrent callers (finish →
+     reportKeyStats / reportMistakeWords / flushQueues) share one attempt.
+     The lock clears when the attempt settles so failures stay retryable. */
+  if (flushInFlight) return flushInFlight;
+  flushInFlight = runFlush().finally(() => {
+    flushInFlight = null;
+  });
+  return flushInFlight;
+}
+
+async function runFlush() {
   if (!state.user) return;
   const keys = storageGet(KEYS_KEY, {});
   if (keys && Object.keys(keys).length) {

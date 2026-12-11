@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Share-card QA: 1200×675 PNG, contains no login account, downloads."""
 import json
-import os
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
 results = []
 
 
@@ -23,7 +23,7 @@ def main():
         browser = p.chromium.launch(executable_path="/usr/bin/chromium-browser", headless=True,
                                     args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-        ctx.request.post(BASE + "/api/auth/login", data={"username": "student01", "password": "Tempo-2026!"})
+        ctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
         ctx.request.post(BASE + "/api/records", data={
             "mode": "speed", "label": "分享卡测试", "material": "随机",
             "wpm": 48.6, "acc": 97.2, "chars": 240, "errs": 6, "secs": 60,
@@ -47,7 +47,7 @@ def main():
           };
         }""")
         page.screenshot(path=str(SHOTS / "22-share.png"))
-        no_account = "student01" not in info["text"]
+        no_account = USERNAME not in info["text"]
         rec("share.canvas", info["width"] == 1200 and info["height"] == 675 and no_account, info)
         with page.expect_download(timeout=15000) as download_info:
             page.click(".dialog.open button:has-text('下载 PNG')")

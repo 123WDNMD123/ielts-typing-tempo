@@ -28,6 +28,16 @@ SRS_MAX_INTERVAL = 365 * 86400
 SRS_AGAIN_DELAY = 10 * 60
 DAY = 86400
 
+# ---------------------------------------------------------------- score guard
+# The client is never trusted for WPM/accuracy: both are re-derived from the
+# raw counters (chars / errs / secs) before a record is stored.  The frontend
+# (static/js/typing.js) defines WPM = correct/5/minutes and
+# accuracy = correct/(correct+errors)*100, with seconds rounded to >= 1.
+WPM_HARD_CAP = 300.0
+WPM_TOLERANCE_RATIO = 1.25
+WPM_TOLERANCE_SLACK = 20.0
+ACCURACY_TOLERANCE = 5.0
+
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,24}$")
 ROLES = ("student", "teacher", "admin")
 MODES = ("daily", "sentence", "speed", "course", "corpus", "review")
@@ -155,6 +165,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
+    # Never let a non-string password reach .encode(); callers treat this as a
+    # failed verification instead of leaking an AttributeError as a 500.
+    if not isinstance(password, str):
+        return False
     try:
         algo, rounds, salt, digest = stored.split("$", 3)
         if algo != "pbkdf2_sha256":
@@ -217,8 +231,11 @@ def create_user(con, username, name, password, role="student"):
 
 
 def authenticate(con, username, password):
-    user = get_user_by_name(con, username or "")
-    if not user or not verify_password(password or "", user["pw_hash"]):
+    # Bad credential types are a normal 401, never a server error.
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise ValidationError("bad_credentials", "账号或密码不正确")
+    user = get_user_by_name(con, username)
+    if not user or not verify_password(password, user["pw_hash"]):
         raise ValidationError("bad_credentials", "账号或密码不正确")
     if user["disabled"]:
         raise ValidationError("disabled", "该账号已被停用，请联系管理员")
@@ -287,7 +304,7 @@ def update_profile(con, user_id, name):
 
 def change_password(con, user_id, old, new):
     user = get_user(con, user_id)
-    if not user or not verify_password(old or "", user["pw_hash"]):
+    if not user or not isinstance(old, str) or not verify_password(old, user["pw_hash"]):
         raise ValidationError("bad_old_password", "当前密码不正确")
     validate_password(new)
     con.execute("UPDATE users SET pw_hash=? WHERE id=?", (hash_password(new), user_id))
@@ -324,7 +341,7 @@ def normalize_record(payload):
         "mode": mode,
         "label": label,
         "material": material,
-        "wpm": _num(payload.get("wpm", 0), "WPM", 0, 400),
+        "wpm": _num(payload.get("wpm", 0), "WPM", 0, WPM_HARD_CAP),
         "acc": _num(payload.get("acc", 0), "准确率", 0, 100),
         "chars": _num(payload.get("chars", 0), "正确字符", 0, 200000, True),
         "errs": _num(payload.get("errs", 0), "错误数", 0, 200000, True),
@@ -334,6 +351,25 @@ def normalize_record(payload):
     }
     if (rec["chars"] <= 0 and rec["errs"] <= 0) or rec["secs"] <= 0:
         raise ValidationError("invalid_record", "空成绩不保存")
+    # 300 WPM is already far beyond human typing (~25 correct chars/second);
+    # reject values at or above the cap outright instead of trusting the client.
+    if rec["wpm"] >= WPM_HARD_CAP:
+        raise ValidationError("invalid_record", "WPM 超出可信范围")
+    # WPM must be explainable by the raw counters.  The client rounds secs to an
+    # integer (and clamps it to >= 1), so allow a generous upward margin to avoid
+    # false positives for short sessions.
+    expected_wpm = rec["chars"] / 5 / (rec["secs"] / 60)
+    if rec["wpm"] > expected_wpm * WPM_TOLERANCE_RATIO + WPM_TOLERANCE_SLACK:
+        raise ValidationError("invalid_record", "WPM 与字符数/用时不一致")
+    # Accuracy follows the frontend formula exactly: correct/(correct+errors).
+    # Only validate a value the client actually sent; a missing accuracy cannot
+    # inflate a score and keeps older/minimal payloads working.  The small slack
+    # absorbs one-decimal rounding in the client payload.
+    if "acc" in payload:
+        total_keystrokes = rec["chars"] + rec["errs"]
+        expected_acc = rec["chars"] / total_keystrokes * 100 if total_keystrokes else 100.0
+        if abs(rec["acc"] - expected_acc) > ACCURACY_TOLERANCE:
+            raise ValidationError("invalid_record", "准确率与正确字符/错误数不一致")
     return rec
 
 
@@ -369,7 +405,7 @@ def add_record(con, user_id, payload):
 
 
 def list_records(con, user_id, limit=60):
-    limit = max(1, min(int(limit or 60), 500))
+    limit = max(1, min(int(limit or 60), 200))
     rows = con.execute(
         "SELECT id,ts,mode,label,material,wpm,acc,chars,errs,skipped,secs,meta FROM records "
         "WHERE user_id=? ORDER BY ts DESC, id DESC LIMIT ?",

@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """axe-core accessibility sweep over every surface, plus keyboard focus checks."""
 import json
-import os
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
+AXE = Path(__file__).resolve().parent / "axe.min.js"
 results = []
 
 
@@ -19,12 +21,14 @@ def rec(name, ok, detail):
 
 
 def api_login(ctx):
-    resp = ctx.request.post(BASE + "/api/auth/login", data={"username": "student01", "password": "Tempo-2026!"})
+    resp = ctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
     assert resp.status == 200, resp.text()
 
 
 def scan(page, name, errors):
-    page.add_script_tag(url=BASE + "/qa/axe.min.js")
+    if not AXE.is_file():
+        raise SystemExit("缺少 qa/axe.min.js（本地 axe-core，不入库）；不再通过 HTTP /qa 目录加载")
+    page.add_script_tag(path=str(AXE))
     data = page.evaluate("""async () => {
       const out = await axe.run(document, {resultTypes: ['violations']});
       return out.violations.map(v => ({

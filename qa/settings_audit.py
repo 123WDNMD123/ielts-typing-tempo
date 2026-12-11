@@ -6,15 +6,15 @@ session, inspect the flight shell, close it, and prove no empty rounded shell is
 left behind; then repeat in dark mode.
 """
 import json
-import os
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
 results = []
 
 
@@ -24,7 +24,7 @@ def rec(name, ok, detail):
 
 
 def login(ctx):
-    r = ctx.request.post(BASE + "/api/auth/login", data={"username": "Cathy", "password": "SUISxc2026"})
+    r = ctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
     assert r.status == 200, r.text()
 
 

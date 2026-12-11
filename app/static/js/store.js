@@ -101,7 +101,10 @@ export function applyPrefs() {
   const accent = prefs.accent || DEFAULT_PREFS.accent;
   const dark = prefs.theme === "dark";
   const lum = luminance(accent);
-  const ink = dark ? mixHex(accent, "#ffffff", 0.32) : mixHex(accent, "#000000", 0.34);
+  /* Dark accent-ink is a *text* tone on dark paper/sheet: 32% white kept the
+     prussian preset at ~4.0:1, so 45% gives every preset AA margin while the
+     light theme ink stays unchanged. */
+  const ink = dark ? mixHex(accent, "#ffffff", 0.45) : mixHex(accent, "#000000", 0.34);
   const contrast = lum > 0.55 ? "#1c140f" : "#fff8f2";
   root.style.setProperty("--accent", accent);
   root.style.setProperty("--accent-ink", ink);

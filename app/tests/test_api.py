@@ -81,6 +81,8 @@ class ApiTests(unittest.TestCase):
         status, payload, headers = c.request("/api/health")
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
+        self.assertEqual(payload["version"], "1.1.1")
+        self.assertNotIn("Python", headers.get("Server", ""))
         status, payload, headers = c.request("/")
         self.assertEqual(status, 200)
         self.assertTrue(headers.get("Content-Security-Policy"))
@@ -92,6 +94,22 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("words", payload)
         self.assertGreater(len(payload["words"]), 1000)
+
+    def test_content_etag_304(self):
+        c = Client(self.base)
+        status, payload, headers = c.request("/api/content")
+        self.assertEqual(status, 200)
+        etag = headers.get("ETag")
+        self.assertTrue(etag)
+        status, payload, headers = c.request("/api/content", headers={"If-None-Match": etag})
+        self.assertEqual(status, 304)
+        self.assertEqual(payload, b"")
+
+    def test_qa_static_paths_blocked(self):
+        c = Client(self.base)
+        for path in ("/qa", "/qa/", "/qa/a11y.json", "/qa/axe.min.js", "/QA/a11y.json"):
+            status, _, _ = c.request(path)
+            self.assertEqual(status, 404, path)
 
     def test_traversal_blocked(self):
         c = Client(self.base)
@@ -144,6 +162,16 @@ class ApiTests(unittest.TestCase):
         status, payload, _ = c.request("/api/auth/login", "POST", "not-json", headers={"Content-Type": "text/plain"})
         self.assertEqual(status, 415)
 
+    def test_non_string_password_is_401_and_400(self):
+        c = Client(self.base)
+        for bad in (12345678, ["Passw0rd!"], {"password": "Passw0rd!"}, True):
+            status, payload, _ = c.request("/api/auth/login", "POST", {"username": "nobody", "password": bad})
+            self.assertEqual(status, 401, bad)
+            self.assertEqual(payload["error"], "bad_credentials")
+        status, payload, _ = self.admin.request("/api/auth/password", "POST", {"old": 12345678, "new": "NewPassw0rd!"})
+        self.assertEqual(status, 400)
+        self.assertEqual(payload["error"], "bad_old_password")
+
     def test_origin_check(self):
         c = self.client()
         status, payload, _ = c.request("/api/records", "POST", {
@@ -176,6 +204,67 @@ class ApiTests(unittest.TestCase):
         c = self.client("student01")
         status, payload, _ = c.request("/api/records", "POST", {"mode": "speed", "wpm": 10, "chars": 0, "secs": 0})
         self.assertEqual(status, 400)
+
+    def test_untrusted_record_scores_are_rejected(self):
+        c = self.admin
+        # WPM at/above the 300 cap.
+        status, _, _ = c.request("/api/records", "POST", {
+            "mode": "speed", "wpm": 300, "acc": 100, "chars": 300, "errs": 0, "secs": 10,
+        })
+        self.assertEqual(status, 400)
+        status, _, _ = c.request("/api/records", "POST", {
+            "mode": "speed", "wpm": 400, "acc": 100, "chars": 600, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(status, 400)
+        # A WPM that chars/secs cannot explain.
+        status, _, _ = c.request("/api/records", "POST", {
+            "mode": "speed", "wpm": 200, "acc": 100, "chars": 50, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(status, 400)
+        # Accuracy inconsistent with chars/errs.
+        status, _, _ = c.request("/api/records", "POST", {
+            "mode": "speed", "wpm": 40, "acc": 50, "chars": 200, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(status, 400)
+        # A plausible normal record still saves.
+        status, payload, _ = c.request("/api/records", "POST", {
+            "mode": "speed", "wpm": 50, "acc": 100, "chars": 250, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(payload["record"]["wpm"], 50.0)
+
+    def test_query_parameters_are_validated_and_clamped(self):
+        c = self.admin
+        bad_paths = (
+            "/api/records?limit=abc",
+            "/api/records?limit=",
+            "/api/records?limit=" + "9" * 40,
+            "/api/srs/due?limit=abc",
+            "/api/srs/due?limit=" + "9" * 40,
+        )
+        for path in bad_paths:
+            status, payload, _ = c.request(path)
+            self.assertEqual(status, 400, path)
+            self.assertEqual(payload["error"], "bad_query")
+        # Legal values keep working and are clamped, not rejected.
+        status, payload, _ = c.request("/api/records?limit=9999")
+        self.assertEqual(status, 200)
+        self.assertLessEqual(len(payload["records"]), 200)
+        status, payload, _ = c.request("/api/srs/due?limit=9999")
+        self.assertEqual(status, 200)
+        teacher = self.client("teacher01")
+        for path in ("/api/teacher/records?user_id=abc",
+                     "/api/teacher/records?user_id=",
+                     "/api/teacher/records?user_id=" + "9" * 40):
+            status, payload, _ = teacher.request(path)
+            self.assertEqual(status, 400, path)
+            self.assertEqual(payload["error"], "bad_query")
+        status, payload, _ = self.admin.request("/api/admin/users/" + "9" * 40, "PATCH", {"name": "x"})
+        self.assertEqual(status, 400)
+        self.assertEqual(payload["error"], "bad_id")
+        status, payload, _ = self.admin.request("/api/admin/users/abc", "DELETE")
+        self.assertEqual(status, 400)
+        self.assertEqual(payload["error"], "bad_id")
 
     # ---------------------------------------------------------- favourites/SRS
     def test_favorites_and_review(self):

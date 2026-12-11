@@ -24,12 +24,10 @@ OWNER = "123WDNMD123"
 REPO = "ielts-typing-tempo"
 BRANCH = "main"
 SKIP_DIRS = {".git", ".secrets", "__pycache__", ".idea", ".vscode", "node_modules"}
-SKIP_DIRS_REL = {"app/data", "qa/artifacts"}
+SKIP_DIRS_REL = {"app/data", "qa/artifacts", "qa/shots"}
 SKIP_FILES = {"qa/axe.min.js"}
 
 CTX = ssl.create_default_context()
-CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE
 
 
 def token():

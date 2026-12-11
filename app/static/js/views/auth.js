@@ -63,7 +63,7 @@ export function openAuth(initialTab) {
     registerPane.style.display = tab === "register" ? "grid" : "none";
     heading.textContent = tab === "login" ? "回到你的书桌。" : "从一张干净的稿纸开始。";
     sub.textContent = tab === "login" ? "成绩、生词本与偏好都存在云端，换设备也能接着练。" : "注册学生账号，成绩会从现在开始累积。";
-    const title = dialog.el.querySelector("#dlg-title");
+    const title = dialog.el.querySelector(".dialog-title");
     if (title) title.textContent = tab === "login" ? "登录 Tempo" : "注册学生账号";
     error.textContent = "";
     regError.textContent = "";

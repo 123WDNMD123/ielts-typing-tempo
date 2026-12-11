@@ -268,6 +268,9 @@ async function renderRoute(options) {
   if (rendering) return;
   rendering = true;
   try {
+    const previousRoute = currentRoute;
+    const previousActive = document.activeElement;
+    const hadFocus = Boolean(previousActive && previousActive !== document.body);
     let route = opts.route || currentRoute || "today";
     route = guardRoute(route);
     const query = typeof opts.query === "string" ? opts.query : currentQuery;
@@ -309,9 +312,25 @@ async function renderRoute(options) {
     enhanceView(view);
     renderMasthead();
     renderDock();
+    focusRouteLanding(view, route !== previousRoute || hadFocus);
   } finally {
     rendering = false;
   }
+}
+
+/* Rebuilding the masthead/dock removes the node that owned focus.  Move the
+   landing point to the new page heading so keyboard and screen-reader users do
+   not fall back to <body>; never steal focus from an input or open overlay. */
+function focusRouteLanding(view, shouldMove) {
+  if (!shouldMove) return;
+  if (document.querySelector(".dialog.open, .sheet.open, .palette.open, .stage")) return;
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement) return;
+  const heading = view.querySelector("h1, [data-route-heading]");
+  const target = heading || document.getElementById("main");
+  if (!target) return;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
 }
 
 function enhanceView(view) {

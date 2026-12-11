@@ -4,13 +4,17 @@ SM-2 review, teacher and admin surfaces.  Run on the deployment host."""
 import json
 import os
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
+TEACHER_USER, TEACHER_PASSWORD = credentials("teacher")
+ADMIN_USER, ADMIN_PASSWORD = credentials("admin")
+ALLOW_DESTRUCTIVE = os.environ.get("TEMPO_ALLOW_DESTRUCTIVE") == "1"
 results = []
 
 
@@ -19,7 +23,7 @@ def rec(name, ok, detail):
     print(("PASS " if ok else "FAIL ") + name + " :: " + json.dumps(detail, ensure_ascii=False), flush=True)
 
 
-def api_login(ctx, username="student01", password="Tempo-2026!"):
+def api_login(ctx, username, password):
     resp = ctx.request.post(BASE + "/api/auth/login", data={"username": username, "password": password})
     assert resp.status == 200, (username, resp.status, resp.text())
 
@@ -51,9 +55,13 @@ def main():
             args=["--no-sandbox", "--disable-dev-shm-usage"],
         )
         ctx = browser.new_context(viewport={"width": 1440, "height": 900})
-        api_login(ctx)
-        ctx.request.delete(BASE + "/api/records")
-        ctx.request.delete(BASE + "/api/favs")
+        api_login(ctx, USERNAME, PASSWORD)
+        if ALLOW_DESTRUCTIVE:
+            ctx.request.delete(BASE + "/api/records")
+            ctx.request.delete(BASE + "/api/favs")
+        else:
+            print("SKIP destructive cleanup: TEMPO_ALLOW_DESTRUCTIVE=1 未设置，保留现有成绩与生词本", flush=True)
+        before = ctx.request.get(BASE + "/api/summary").json()["total"]["sessions"]
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
@@ -93,9 +101,10 @@ def main():
         rec("daily.type_and_save", typed == 10 and saved and float(result["wpm"] or 0) > 0,
             {"typed": typed, **result})
         page.screenshot(path=str(SHOTS / "12-result.png"))
-        records = ctx.request.get(BASE + "/api/records").json()
-        rec("daily.record_persisted", len(records["records"]) == 1 and records["records"][0]["mode"] == "daily",
-            {"count": len(records["records"]), "mode": records["records"][0]["mode"] if records["records"] else None})
+        records = ctx.request.get(BASE + "/api/records?limit=1").json()["records"]
+        sessions = ctx.request.get(BASE + "/api/summary").json()["total"]["sessions"]
+        rec("daily.record_persisted", sessions == before + 1 and records[0]["mode"] == "daily",
+            {"before": before, "sessions": sessions, "mode": records[0]["mode"] if records else None})
         page.click(".result-actions .btn:has-text('返回工作台')")
         page.wait_for_timeout(600)
 
@@ -178,7 +187,7 @@ def main():
 
         # ---------------- teacher
         tctx = browser.new_context(viewport={"width": 1440, "height": 900})
-        api_login(tctx, "teacher01")
+        api_login(tctx, TEACHER_USER, TEACHER_PASSWORD)
         tpage = tctx.new_page()
         terr = []
         tpage.on("pageerror", lambda e: terr.append(str(e)))
@@ -197,7 +206,7 @@ def main():
 
         # ---------------- admin
         actx = browser.new_context(viewport={"width": 1440, "height": 900})
-        api_login(actx, "admin01")
+        api_login(actx, ADMIN_USER, ADMIN_PASSWORD)
         apage = actx.new_page()
         aerr = []
         apage.on("pageerror", lambda e: aerr.append(str(e)))

@@ -33,9 +33,12 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import core  # noqa: E402
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 COOKIE = "tempo_session"
 BODY_LIMIT = 256 * 1024
+# Query/path integers are parsed strictly: any value longer than 18 digits is
+# treated as invalid instead of being fed to int()/SQLite (which raises).
+QUERY_INT_RE = re.compile(r"[+-]?\d{1,18}")
 STATIC_MIME = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -117,6 +120,7 @@ class App:
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "Tempo/" + VERSION
+    sys_version = ""
     protocol_version = "HTTP/1.1"
     timeout = 20
 
@@ -135,6 +139,53 @@ class Handler(BaseHTTPRequestHandler):
     def client_ip(self):
         return self.client_address[0] if self.client_address else "-"
 
+    # ------------------------------------------------------------ parameters
+    def query_int(self, name, default):
+        """Parse an integer query parameter; malformed input is a 400, not a 500."""
+        if name not in self.query:
+            return default
+        raw = str((self.query.get(name) or [""])[0]).strip()
+        if not QUERY_INT_RE.fullmatch(raw):
+            raise ApiError(400, "bad_query", f"{name} 参数不正确")
+        return int(raw)
+
+    def query_limit(self, name, default, minimum, maximum):
+        """Integer query parameter clamped into [minimum, maximum]."""
+        return max(minimum, min(self.query_int(name, default), maximum))
+
+    def query_user_id(self):
+        if "user_id" not in self.query:
+            return 0
+        value = self.query_int("user_id", 0)
+        if value < 1:
+            raise ApiError(400, "bad_query", "user_id 参数不正确")
+        return value
+
+    @staticmethod
+    def path_id(raw):
+        text = (raw or "").strip()
+        if not QUERY_INT_RE.fullmatch(text):
+            raise ApiError(400, "bad_id", "账号 ID 不正确")
+        value = int(text)
+        if value < 1:
+            raise ApiError(400, "bad_id", "账号 ID 不正确")
+        return value
+
+    def if_none_match(self, etag):
+        header = self.headers.get("If-None-Match") or ""
+        for candidate in header.split(","):
+            if candidate.strip() in ("*", etag):
+                return True
+        return False
+
+    def send_not_modified(self, etag, cache_control):
+        self.send_response(304)
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
+        self.end_headers()
+
     def send_json(self, status, payload, extra_headers=None, cookie=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -152,22 +203,54 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def fail(self, status, code, message):
-        self.send_json(status, {"error": code, "message": message})
+        extra = None
+        if 400 <= status < 500:
+            # A rejected request may still carry an unread body; close the
+            # connection so those bytes can never be parsed as a new request.
+            self.close_connection = True
+            extra = {"Connection": "close"}
+        self.send_json(status, {"error": code, "message": message}, extra_headers=extra)
+
+    def body_length(self):
+        """Declared Content-Length as a non-negative integer."""
+        raw = self.headers.get("Content-Length")
+        try:
+            length = int(raw or 0)
+        except (TypeError, ValueError):
+            raise ApiError(400, "bad_length", "请求长度不正确")
+        if length < 0:
+            raise ApiError(400, "bad_length", "请求长度不正确")
+        return length
+
+    def read_body(self):
+        """Consume the request body before validating Content-Type or JSON.
+
+        Reading the body first keeps keep-alive framing intact: a request that
+        is rejected for its Content-Type still has its bytes consumed, so they
+        cannot be mistaken for the start of the next request.  Bodies above
+        BODY_LIMIT are never buffered; fail() closes the connection for the 413.
+        """
+        length = self.body_length()
+        if length > BODY_LIMIT:
+            raise ApiError(413, "too_large", "请求体过大")
+        if length == 0:
+            return b""
+        raw = self.rfile.read(length)
+        if len(raw) != length:
+            raise ApiError(400, "bad_length", "请求长度不正确")
+        return raw
+
+    def drain_body(self):
+        """Discard any request body for endpoints that do not read JSON."""
+        self.read_body()
 
     def read_json(self):
+        raw = self.read_body()
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if ctype != "application/json":
             raise ApiError(415, "content_type", "请求需要 application/json")
-        length = self.headers.get("Content-Length")
-        try:
-            n = int(length or 0)
-        except ValueError:
-            raise ApiError(400, "bad_length", "请求长度不正确")
-        if n <= 0:
+        if not raw:
             return {}
-        if n > BODY_LIMIT:
-            raise ApiError(413, "too_large", "请求体过大")
-        raw = self.rfile.read(n)
         try:
             data = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
@@ -302,8 +385,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             return self.send_json(200, {"ok": True, "version": VERSION, "time": core.now_ts()})
         if path == "/api/content":
+            etag = app.content_etag
+            if self.if_none_match(etag):
+                return self.send_not_modified(etag, "public, max-age=300")
             return self.send_bytes(200, app.content_cache, "application/json; charset=utf-8",
-                                   extra={"ETag": app.content_etag, "Cache-Control": "public, max-age=300"})
+                                   extra={"ETag": etag, "Cache-Control": "public, max-age=300"})
         if path == "/api/auth/me":
             if not user:
                 return self.send_json(200, {"user": None, "prefs": core.DEFAULT_PREFS})
@@ -312,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(401, "login_required", "请先登录")
         uid = user["id"]
         if path == "/api/records":
-            limit = self.query.get("limit", ["60"])[0]
+            limit = self.query_limit("limit", 60, 1, 200)
             return self.send_json(200, {"records": core.list_records(con, uid, limit),
                                         "best": core.previous_best(con, uid)})
         if path == "/api/summary":
@@ -327,7 +413,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/srs/state":
             return self.send_json(200, core.review_state(con, uid))
         if path == "/api/srs/due":
-            limit = self.query.get("limit", ["20"])[0]
+            limit = self.query_limit("limit", 20, 1, 100)
             return self.send_json(200, core.due_cards(con, uid, limit))
         if path == "/api/keyerrors":
             return self.send_json(200, {"keys": core.get_keyerrors(con, uid)})
@@ -339,8 +425,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "leaderboard": core.leaderboard(con)})
         if path == "/api/teacher/records":
             self.require_role(con, "teacher", "admin")
-            target_id = self.query.get("user_id", ["0"])[0]
-            target = core.get_user(con, int(target_id) if str(target_id).isdigit() else 0)
+            target = core.get_user(con, self.query_user_id())
             if not target:
                 raise ApiError(404, "not_found", "学生不存在")
             if target["role"] != "student" and user["role"] != "admin":
@@ -386,6 +471,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "prefs": core.get_prefs(con, found["id"])},
                                   cookie=self.cookie_header(token, 30 * core.DAY))
         if path == "/api/auth/logout":
+            self.drain_body()
             core.drop_session(con, self.session_token())
             return self.send_json(200, {"ok": True},
                                   cookie=self.cookie_header("", 0))
@@ -448,11 +534,9 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(401, "login_required", "请先登录")
         if path.startswith("/api/admin/users/"):
             self.require_role(con, "admin")
-            target_id = path.rsplit("/", 1)[-1]
-            if not target_id.isdigit():
-                raise ApiError(400, "bad_id", "账号 ID 不正确")
+            target_id = self.path_id(path.rsplit("/", 1)[-1])
             self.rate_limit("write:" + str(user["id"]), 600, 300)
-            updated = core.admin_update_user(con, user, int(target_id), self.read_json())
+            updated = core.admin_update_user(con, user, target_id, self.read_json())
             return self.send_json(200, {"user": updated})
         raise ApiError(404, "not_found", "接口不存在")
 
@@ -471,10 +555,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"deleted": core.clear_keyerrors(con, uid)})
         if path.startswith("/api/admin/users/"):
             self.require_role(con, "admin")
-            target_id = path.rsplit("/", 1)[-1]
-            if not target_id.isdigit():
-                raise ApiError(400, "bad_id", "账号 ID 不正确")
-            core.admin_delete_user(con, user, int(target_id))
+            core.admin_delete_user(con, user, self.path_id(path.rsplit("/", 1)[-1]))
             return self.send_json(200, {"ok": True})
         raise ApiError(404, "not_found", "接口不存在")
 
@@ -484,7 +565,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             path = "/index.html"
         rel = path.lstrip("/")
-        if ".." in rel.split("/") or any(part.startswith(".") for part in rel.split("/")):
+        parts = rel.split("/")
+        # QA artefacts must never be served: both /qa and /qa/** are 404.
+        if (".." in parts or any(part.startswith(".") for part in parts)
+                or parts[0].lower() == "qa"):
             raise ApiError(404, "not_found", "文件不存在")
         target = (app.static_dir / rel).resolve()
         try:
@@ -499,13 +583,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, "not_found", "文件不存在")
         st = target.stat()
         etag = '"%x-%x"' % (int(st.st_mtime), st.st_size)
-        if self.headers.get("If-None-Match") == etag:
-            self.send_response(304)
-            self.send_header("ETag", etag)
-            self.send_header("Cache-Control", self.cache_control(rel))
-            for k, v in SECURITY_HEADERS.items():
-                self.send_header(k, v)
-            self.end_headers()
+        if self.if_none_match(etag):
+            self.send_not_modified(etag, self.cache_control(rel))
             return
         raw = target.read_bytes()
         mime = STATIC_MIME.get(target.suffix.lower()) or mimetypes.guess_type(target.name)[0] or "application/octet-stream"

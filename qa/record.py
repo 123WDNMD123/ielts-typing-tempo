@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Record a short real-browser clip of room transitions, settings flight and focus."""
-import os
 import shutil
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
 RAW = Path("/tmp/tempo-video")
 shutil.rmtree(RAW, ignore_errors=True)
 RAW.mkdir(parents=True, exist_ok=True)
@@ -21,7 +22,7 @@ def main():
                                     args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, record_video_dir=str(RAW),
                                   record_video_size={"width": 1440, "height": 900})
-        ctx.request.post(BASE + "/api/auth/login", data={"username": "student01", "password": "Tempo-2026!"})
+        ctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
         page = ctx.new_page()
         page.goto(BASE + "/", wait_until="networkidle")
         page.wait_for_timeout(700)

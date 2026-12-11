@@ -6,7 +6,10 @@ import motion from "../motion.js";
 import { audio } from "../audio.js";
 import * as api from "../api.js";
 
-const ACCENTS = ["#bf4a2b", "#2c4652", "#486a45", "#a97d2c", "#7a3b5e", "#3b4f8a"];
+/* Accent chips are used as button fills with --accent-contrast text, so every
+   preset must stay >= 4.5:1 with its computed ink in both themes.  The ochre
+   used to be #a97d2c (white text only reached 3.7:1). */
+const ACCENTS = ["#bf4a2b", "#2c4652", "#486a45", "#8a6218", "#7a3b5e", "#3b4f8a"];
 
 function row(title, hint, control, extraClass) {
   return el("div", { class: "settings-row" + (extraClass ? " " + extraClass : "") },

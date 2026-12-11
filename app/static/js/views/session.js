@@ -18,6 +18,17 @@ import * as api from "../api.js";
 import * as content from "../content.js";
 import { reportKeyStats, reportMistakeWords, saveResult, refreshSummary, refreshKeyErrors, refreshReviewState, flushQueues } from "../data.js";
 
+/* Native controls keep their own Enter/Space activation; the typing surface
+   only takes over those keys when the event comes from anywhere else. */
+function isActivatableTarget(target) {
+  if (!target || typeof target.closest !== "function") return false;
+  return Boolean(target.closest([
+    "button", "a[href]", "summary", "select",
+    "[role='button']", "[role='link']", "[role='tab']", "[role='option']",
+    "[role='menuitem']", "[role='switch']", "[role='checkbox']",
+  ].join(",")));
+}
+
 function buildModel(config) {
   const kind = config.kind;
   if (kind === "daily") {
@@ -150,6 +161,9 @@ export function openSession(config) {
     let activeSpan = null;
     let finishedStats = null;
     let ignoreInputUntil = 0;
+    let composing = false;
+    let blockedNoticeAt = 0;
+    const resultCleanups = [];
 
     const stage = el("section", { class: "stage", role: "dialog", "aria-modal": "true", "aria-label": model.title });
     const progress = el("i", { style: { transform: "scaleX(0)" } });
@@ -243,11 +257,17 @@ export function openSession(config) {
     document.addEventListener("tempo:modal-close", onModalClose);
     window.addEventListener("beforeunload", onBeforeUnload);
     stage.addEventListener("input", onInput);
-    stage.addEventListener("compositionstart", () => { ignoreInputUntil = Date.now() + 500; });
-    stage.addEventListener("compositionend", () => {
-      ignoreInputUntil = 0;
-      processInputValue();
-    });
+    stage.addEventListener("compositionstart", onCompositionStart);
+    stage.addEventListener("compositionend", onCompositionEnd);
+    /* The textarea is only a keyboard capture surface: text may arrive one
+       character at a time.  Paste / drag / autofill would otherwise be fed to
+       the engine as if it were typing. */
+    for (const type of ["paste", "drop"]) {
+      input.addEventListener(type, blockTextInsertion);
+      stage.addEventListener(type, blockTextInsertion);
+    }
+    stage.addEventListener("dragover", (event) => { event.preventDefault(); });
+    input.addEventListener("beforeinput", onBeforeInput);
     input.addEventListener("blur", () => {
       if (!closed && !pausedByModal && !pausedByHidden && !resultState) {
         setTimeout(() => {
@@ -278,6 +298,7 @@ export function openSession(config) {
         audio.configure(state.prefs);
         updateSoundIcon();
         if (state.prefs.sound) audio.key();
+        focusInput();
       });
     });
     function drawCurve() {
@@ -484,6 +505,10 @@ export function openSession(config) {
         return;
       }
       if (key === "Tab") return;
+      /* Buttons and links own Enter/Space: do not swallow their native click.
+         The typing engine still handles letter keys regardless of focus, but
+         Enter/Space activation must stay available for keyboard users. */
+      if (isActivatableTarget(target) && (key === "Enter" || key === " ")) return;
       if (key === "Backspace") {
         event.preventDefault();
         const before = engine.pos;
@@ -619,32 +644,89 @@ export function openSession(config) {
       if (model.engine.mode === "words" && engine.awaitingAdvance) showCard();
     }
 
-    function onInput() {
+    function onInput(event) {
       if (closed || resultState) return;
+      if (composing || (event && event.isComposing)) return;
       if (Date.now() < ignoreInputUntil) {
         input.value = "";
         return;
       }
-      processInputValue();
-    }
-
-    function processInputValue() {
-      const value = input.value;
-      input.value = "";
-      if (!value) {
-        const before = engine.pos;
-        const res = engine.backspace();
-        if (res === "back") {
-          audio.backspace();
-          if (model.engine.mode === "text") updateText(before);
-          else renderWord();
-          refreshHud();
-        }
+      const data = event && typeof event.data === "string" ? event.data : null;
+      if (data && Array.from(data).length > 1) {
+        input.value = "";
+        warnBlockedInput();
         return;
       }
-      for (const ch of Array.from(value)) {
-        if (ch === "\n") continue;
-        processChar(ch);
+      processInputValue({ deletion: data === null });
+    }
+
+    function onCompositionStart() {
+      composing = true;
+    }
+
+    function onCompositionEnd(event) {
+      composing = false;
+      const committed = (event && typeof event.data === "string" && event.data)
+        || input.value
+        || "";
+      input.value = "";
+      /* Some IMEs fire the final input event after compositionend; absorb it
+         so the commit is not processed twice or mistaken for a deletion. */
+      ignoreInputUntil = Date.now() + 100;
+      if (committed) acceptValue(committed);
+    }
+
+    function onBeforeInput(event) {
+      if (composing || event.isComposing) return;
+      const type = event.inputType || "";
+      if (type === "insertFromPaste" || type === "insertFromDrop" || type === "insertReplacementText") {
+        event.preventDefault();
+        input.value = "";
+        warnBlockedInput();
+      }
+    }
+
+    function blockTextInsertion(event) {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      input.value = "";
+      warnBlockedInput();
+    }
+
+    function warnBlockedInput() {
+      const now = Date.now();
+      if (now - blockedNoticeAt < 1500) return;
+      blockedNoticeAt = now;
+      announce("只能逐字输入：粘贴、拖放与自动填充的内容已被忽略");
+    }
+
+    function acceptValue(value) {
+      const chars = Array.from(value);
+      if (chars.length !== 1) {
+        warnBlockedInput();
+        return;
+      }
+      const ch = chars[0];
+      if (ch === "\n" || ch === "\r") return;
+      processChar(ch);
+    }
+
+    function processInputValue(options) {
+      const opts = options || {};
+      const value = input.value;
+      input.value = "";
+      if (value) {
+        acceptValue(value);
+        return;
+      }
+      if (!opts.deletion) return;
+      const before = engine.pos;
+      const res = engine.backspace();
+      if (res === "back") {
+        audio.backspace();
+        if (model.engine.mode === "text") updateText(before);
+        else renderWord();
+        refreshHud();
       }
     }
 
@@ -702,13 +784,24 @@ export function openSession(config) {
     function setFocus(active, byFirstKey) {
       if (active === focusActive) return;
       focusActive = active;
+      setChromeInert(active);
       if (active) {
         motion.focusIn(stage);
         if (byFirstKey) announce("已进入专注模式，按 Esc 退出");
+        focusInput();
       } else {
         motion.focusOut(stage);
         announce("已退出专注模式");
         focusInput();
+      }
+    }
+
+    /* Focus mode fades the chrome out; inert takes those controls out of the
+       Tab order so keyboard users cannot land on an invisible button. */
+    function setChromeInert(hidden) {
+      for (const node of [head, foot]) {
+        if (hidden) node.setAttribute("inert", "");
+        else node.removeAttribute("inert");
       }
     }
 
@@ -896,14 +989,7 @@ export function openSession(config) {
         if (!closed && resultState && saveState !== "saved") persist(stats);
       };
       document.addEventListener("tempo:login", onLogin);
-      const cleanupLogin = () => document.removeEventListener("tempo:login", onLogin);
-      const observerCleanup = new MutationObserver(() => {
-        if (closed) {
-          cleanupLogin();
-          observerCleanup.disconnect();
-        }
-      });
-      observerCleanup.observe(stage, { childList: true });
+      resultCleanups.push(() => document.removeEventListener("tempo:login", onLogin));
       const patchSave = () => {
         if (saveState === "failed") retryBtn.style.display = "";
         if (saveState === "guest") {
@@ -912,10 +998,24 @@ export function openSession(config) {
           loginBtn.style.display = "";
         }
       };
-      const observer = new MutationObserver(patchSave);
-      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      const saveObserver = new MutationObserver(patchSave);
+      saveObserver.observe(status, { childList: true, characterData: true, subtree: true });
+      resultCleanups.push(() => saveObserver.disconnect());
       patchSave();
       announce("结算页已打开");
+    }
+
+    /* Result-panel observers and the global login listener must not survive a
+       closed session, otherwise every round leaves another listener behind. */
+    function cleanupResult() {
+      while (resultCleanups.length) {
+        const cleanup = resultCleanups.pop();
+        try {
+          cleanup();
+        } catch (err) {
+          /* the node or event source is already gone */
+        }
+      }
     }
 
     function setFocusButtonState(done) {
@@ -1000,6 +1100,7 @@ export function openSession(config) {
     function finishClose(saved) {
       if (closed) return;
       closed = true;
+      cleanupResult();
       motion.stopLoop("session");
       document.removeEventListener("keydown", onDocKeydown, true);
       document.removeEventListener("visibilitychange", onVisibility);

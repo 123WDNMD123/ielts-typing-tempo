@@ -46,6 +46,12 @@
   --ok-soft: #e5ecdd;
   --err: #a13727;
   --err-soft: #f7e1da;
+  /* --ok/--err are text tones; strong surfaces (toasts) have their own
+     background + on-colour pair so both themes keep >= 4.5:1. */
+  --ok-surface: #486a45;
+  --on-ok: #ffffff;
+  --err-surface: #a13727;
+  --on-err: #ffffff;
   --focus-ring: #2c4652;
 
   /* elevation — paper lifts, never glass */
@@ -127,6 +133,12 @@
   --ok-soft: #22301f;
   --err: #e58a76;
   --err-soft: #3a211c;
+  /* On a dark desk the light pastel --ok/--err would only give 2.4:1 with
+     white text, so toasts use darker surfaces with a warm light ink. */
+  --ok-surface: #2f4a2c;
+  --on-ok: #f7f2e6;
+  --err-surface: #4a241c;
+  --on-err: #f7f2e6;
   --focus-ring: #8fb6c2;
   --finger-pinky: #3a2724;
   --finger-ring: #3a3022;

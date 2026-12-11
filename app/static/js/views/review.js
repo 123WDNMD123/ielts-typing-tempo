@@ -395,12 +395,19 @@ export function renderReview(ctx) {
     }
 
     function onKey(event) {
+      if (document.querySelector(".dialog.open, .sheet.open, .palette.open")) return;
+      const target = event.target;
+      const onControl = target && typeof target.closest === "function"
+        && Boolean(target.closest("button, a[href], input, textarea, select, [role='button'], [role='link'], [role='tab']"));
       if (event.key === "Escape") {
         event.preventDefault();
         close();
         return;
       }
       if (event.key === " ") {
+        /* A focused button/link must keep its native Space activation; only
+           the stage background maps Space to "flip the card". */
+        if (onControl) return;
         event.preventDefault();
         const cardEl = stage.querySelector(".flash-card");
         if (cardEl && cardEl._flip) cardEl._flip();

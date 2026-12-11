@@ -1,8 +1,9 @@
 # Tempo · QA 证据
 
 本目录是真实浏览器（Chromium 133 / Playwright 1.65.3）在阿里云 ECS 上对
-Tempo v1.1.0 的验收产物。功能回归运行在与生产同代码的隔离实例 `:8201`，避免触碰线上账号与成绩；
-`26-login-nodemo.png` 取自线上 `:8200`。
+Tempo v1.1.0 的验收产物。功能回归运行在与生产同代码、同静态资源的隔离实例 `:8202`（QA 数据库），
+避免触碰线上账号与成绩；`26-login-nodemo.png` 与 `38-prod-effects-today.png` 取自线上 `:8200`。
+原始 QA 产物目录为服务器 `qa/shots/`（已 gitignore，不再写入 `app/static/`）；`/qa/` 静态访问自 v1.1.1 起返回 404。
 
 | 文件 | 说明 |
 |---|---|
@@ -47,4 +48,4 @@ Tempo v1.1.0 的验收产物。功能回归运行在与生产同代码的隔离�
 | `a11y.json` | axe 4.10.2 全表面扫描结果（0 violations） |
 | `lighthouse.json` | Lighthouse 12 移动端报告：Perf 95 / A11y 100 / BP 100 / SEO 100 |
 
-复现脚本与步骤见仓库 `qa/` 与 [`docs/QA.md`](../QA.md)。
+复现脚本与步骤见仓库 `qa/` 与 [`docs/QA.md`](../QA.md)。v1.1.1 为安全/修复版本，未重跑浏览器全量，本目录截图仍对应 v1.1.0。

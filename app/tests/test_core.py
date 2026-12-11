@@ -50,6 +50,24 @@ class PasswordTests(StoreBase):
             core.authenticate(self.con, "alice", "Passw0rd!")
         self.assertEqual(ctx.exception.code, "disabled")
 
+    def test_authenticate_rejects_non_string_password(self):
+        for bad in (None, 12345678, True, ["Passw0rd!"], {"password": "Passw0rd!"}, b"Passw0rd!"):
+            with self.assertRaises(core.ValidationError) as ctx:
+                core.authenticate(self.con, "alice", bad)
+            self.assertEqual(ctx.exception.code, "bad_credentials")
+        # The real password still works after the rejected attempts.
+        self.assertEqual(core.authenticate(self.con, "alice", "Passw0rd!")["id"], self.user["id"])
+
+    def test_change_password_rejects_non_string_old(self):
+        for bad in (None, 12345678, True, ["Passw0rd!"], {"password": "Passw0rd!"}):
+            with self.assertRaises(core.ValidationError) as ctx:
+                core.change_password(self.con, self.user["id"], bad, "NewPassw0rd!")
+            self.assertEqual(ctx.exception.code, "bad_old_password")
+        # A non-string *new* password is a validation error too, and nothing changed.
+        with self.assertRaises(core.ValidationError):
+            core.change_password(self.con, self.user["id"], "Passw0rd!", 12345678)
+        self.assertTrue(core.verify_password("Passw0rd!", core.get_user(self.con, self.user["id"])["pw_hash"]))
+
     def test_session_lifecycle(self):
         token = core.create_session(self.con, self.user["id"])
         row = core.resolve_session(self.con, token)
@@ -81,7 +99,7 @@ class RecordTests(StoreBase):
         third = self.add(self.user, wpm=40)
         self.assertFalse(third["isBest"])
         self.assertEqual(core.previous_best(self.con, self.user["id"]), 50.0)
-        self.add(self.other, wpm=99)
+        self.add(self.other, wpm=99, chars=990, secs=120)
         self.assertEqual(core.previous_best(self.con, self.user["id"]), 50.0)
 
     def test_meta_roundtrip(self):
@@ -95,6 +113,60 @@ class RecordTests(StoreBase):
         self.assertEqual(core.clear_records(self.con, self.user["id"]), 2)
         self.assertEqual(len(core.list_records(self.con, self.user["id"])), 0)
         self.assertEqual(len(core.list_records(self.con, self.other["id"])), 0)
+
+
+class RecordIntegrityTests(StoreBase):
+    """The server re-derives WPM/accuracy from chars/errs/secs (see typing.js)."""
+
+    def test_normal_record_accepted(self):
+        rec = core.normalize_record({
+            "mode": "speed", "wpm": 50, "acc": 100,
+            "chars": 250, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(rec["wpm"], 50.0)
+        self.assertEqual(rec["acc"], 100.0)
+        # A minimal payload without acc still works (no accuracy claim to check).
+        self.assertEqual(core.normalize_record({
+            "mode": "speed", "wpm": 50, "chars": 250, "errs": 0, "secs": 60,
+        })["wpm"], 50.0)
+        # ...and a plain 50 WPM / 60 s session can be saved end to end.
+        saved = self.add(self.user, wpm=50, chars=250, secs=60, acc=100, errs=0)
+        self.assertEqual(saved["record"]["wpm"], 50.0)
+        self.assertTrue(saved["isBest"])
+
+    def test_wpm_hard_cap_300(self):
+        # 300 WPM is far beyond human typing and is no longer trusted.
+        with self.assertRaises(core.ValidationError):
+            core.normalize_record({
+                "mode": "speed", "wpm": 300, "acc": 100,
+                "chars": 300, "errs": 0, "secs": 10,
+            })
+        with self.assertRaises(core.ValidationError):
+            self.add(self.user, wpm=300, chars=300, secs=10)
+        with self.assertRaises(core.ValidationError):
+            self.add(self.user, wpm=400, chars=600, secs=60)
+
+    def test_wpm_must_match_chars_and_secs(self):
+        # 50 chars in 60 s is 10 WPM; claiming 200 WPM is impossible.
+        with self.assertRaises(core.ValidationError):
+            self.add(self.user, wpm=200, chars=50, secs=60, acc=100, errs=0)
+        # The same counters with a plausible WPM are accepted.
+        rec = core.normalize_record({
+            "mode": "speed", "wpm": 10, "acc": 100,
+            "chars": 50, "errs": 0, "secs": 60,
+        })
+        self.assertEqual(rec["wpm"], 10.0)
+
+    def test_accuracy_must_match_counts(self):
+        # 200 correct, 0 errors must be 100%, not 50%.
+        with self.assertRaises(core.ValidationError):
+            self.add(self.user, wpm=40, chars=200, errs=0, secs=60, acc=50)
+        # Client-side rounding still passes: 120/122 = 98.36% rounded to 98.4.
+        rec = core.normalize_record({
+            "mode": "speed", "wpm": 24, "acc": 98.4,
+            "chars": 120, "errs": 2, "secs": 60,
+        })
+        self.assertEqual(rec["acc"], 98.4)
 
 
 class StreakTests(StoreBase):
@@ -283,8 +355,8 @@ class AdminTests(StoreBase):
         self.assertIsNone(core.get_user(self.con, self.user["id"]))
 
     def test_overview_and_leaderboard(self):
-        self.add(self.user, wpm=70)
-        self.add(self.other, wpm=50)
+        self.add(self.user, wpm=70, chars=700, secs=60)
+        self.add(self.other, wpm=50, chars=500, secs=60)
         overview = core.student_overview(self.con)
         self.assertEqual(len(overview), 2)
         board = core.leaderboard(self.con)

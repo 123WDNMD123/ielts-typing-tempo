@@ -173,7 +173,7 @@ export function renderClassroom(ctx) {
       el("p", { class: "muted", style: { fontSize: "12.5px", marginTop: "10px" }, text: "登录账号创建后不可修改；显示姓名可改。密码以 PBKDF2-SHA256 哈希存储，管理员重置后旧登录态立即失效。" }),
       el("p", { class: "muted", style: { fontSize: "12.5px", marginTop: "8px" }, text: "停用账号会立即清除其登录状态，但不会删除成绩与生词本。" }),
       el("p", { class: "muted", style: { fontSize: "12.5px", marginTop: "8px" }, text: "删除账号会同时删除该账号的成绩、收藏与偏好，且不可恢复。" }),
-      el("div", { class: "notice", style: { marginTop: "16px" }, text: "演示账号：student01 / teacher01 / admin01，密码 Tempo-2026!。上线后请及时修改。" }))));
+      el("div", { class: "notice", style: { marginTop: "16px" }, text: "上线前请关闭演示种子数据，并要求每个账号使用独立密码；本页不会展示任何登录凭据。" }))));
     createBtn.addEventListener("click", openCreateUser);
     exportBtn.addEventListener("click", exportCsv);
   }

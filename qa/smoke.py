@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Real-browser smoke: boot, login, all rooms, settings, mobile layout.
 
-Run on the deployment host:
-    BASE=http://127.0.0.1:8200 python3.11 qa/smoke.py
-Screenshots are written to app/static/qa/ so they can be fetched over HTTP.
+Run against the isolated QA instance (default http://127.0.0.1:8202):
+    TEMPO_QA_PASSWORD=... BASE=http://127.0.0.1:8202 python3.11 qa/smoke.py
+Screenshots go to qa/shots/ (gitignored; never written into app/static).
 """
 import json
-import os
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
 results = []
 
 
@@ -23,7 +23,9 @@ def rec(name, ok, detail):
     print(("PASS " if ok else "FAIL ") + name + " :: " + json.dumps(detail, ensure_ascii=False), flush=True)
 
 
-def login(page, username="student01", password="Tempo-2026!"):
+def login(page, username=None, password=None):
+    username = username or USERNAME
+    password = password or PASSWORD
     page.click(".mast-tools .btn--primary")
     page.wait_for_selector(".dialog.open", timeout=5000)
     page.fill('input[aria-label="登录账号"]', username)
@@ -73,7 +75,7 @@ def main():
             streak: !!document.querySelector('.streak-chip'),
             todayRows: document.querySelectorAll('.today-grid .panel').length
         })""")
-        rec("auth.login", "林小满" in after["name"] and "今日" in state["rooms"],
+        rec("auth.login", bool(after["name"].strip()) and "今日" in state["rooms"],
             after)
         shot(page, "02-today-student")
 

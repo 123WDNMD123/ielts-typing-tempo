@@ -2,18 +2,22 @@
 """Capture the final evidence screenshots on a seeded demo database.
 Read-mostly: it adds exactly one realistic daily record and flips one review card
 without grading it."""
-import os
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
+TEACHER_USER, TEACHER_PASSWORD = credentials("teacher")
+ADMIN_USER, ADMIN_PASSWORD = credentials("admin")
 
 
-def login(ctx, username="student01", password="Tempo-2026!"):
+def login(ctx, username=None, password=None):
+    username = username or USERNAME
+    password = password or PASSWORD
     r = ctx.request.post(BASE + "/api/auth/login", data={"username": username, "password": password})
     assert r.status == 200, r.text()
 
@@ -148,7 +152,7 @@ def main():
 
         # teacher
         tctx = b.new_context(viewport={"width": 1440, "height": 900})
-        login(tctx, "teacher01")
+        login(tctx, TEACHER_USER, TEACHER_PASSWORD)
         tpage = tctx.new_page()
         tpage.goto(BASE + "/", wait_until="networkidle")
         tpage.wait_for_timeout(700)
@@ -158,7 +162,7 @@ def main():
 
         # admin
         actx = b.new_context(viewport={"width": 1440, "height": 900})
-        login(actx, "admin01")
+        login(actx, ADMIN_USER, ADMIN_PASSWORD)
         apage = actx.new_page()
         apage.goto(BASE + "/", wait_until="networkidle")
         apage.wait_for_timeout(700)
@@ -175,8 +179,8 @@ def main():
         mpage.wait_for_timeout(700)
         mpage.click(".mast-tools .btn--primary")
         mpage.wait_for_selector(".dialog.open")
-        mpage.fill('input[aria-label="登录账号"]', "student01")
-        mpage.fill('input[aria-label="密码"]', "Tempo-2026!")
+        mpage.fill('input[aria-label="登录账号"]', USERNAME)
+        mpage.fill('input[aria-label="密码"]', PASSWORD)
         mpage.keyboard.press("Enter")
         mpage.wait_for_selector(".avatar-btn", timeout=12000)
         mpage.wait_for_timeout(3800)

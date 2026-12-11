@@ -2,16 +2,16 @@
 """Motion/performance QA in real Chromium: interruptible transitions, settings
 flight geometry, focus preservation, reduced-motion and frame budget."""
 import json
-import os
 import random
 import sys
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BASE", "http://127.0.0.1:8200")
-SHOTS = Path(os.environ.get("SHOTS", "/root/tempo/app/static/qa"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+from _isolation import base_url, credentials, shots_dir
+
+BASE = base_url()
+SHOTS = shots_dir()
+USERNAME, PASSWORD = credentials("student")
 results = []
 
 
@@ -20,7 +20,9 @@ def rec(name, ok, detail):
     print(("PASS " if ok else "FAIL ") + name + " :: " + json.dumps(detail, ensure_ascii=False), flush=True)
 
 
-def api_login(ctx, username="student01", password="Tempo-2026!"):
+def api_login(ctx, username=None, password=None):
+    username = username or USERNAME
+    password = password or PASSWORD
     resp = ctx.request.post(BASE + "/api/auth/login", data={"username": username, "password": password})
     assert resp.status == 200, resp.text()
 

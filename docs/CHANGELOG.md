@@ -1,5 +1,34 @@
 # 更新记录
 
+## v1.1.1 · 2026-12-11
+
+安全与运维加固版本，不新增功能。
+
+**安全**
+
+- 成绩防伪：前端只接受键盘单字符输入，拦截 `paste`/拖放整段文本；服务端按 `chars`/`secs` 复算 WPM 与准确率，超出合理范围直接拒绝，排行榜与个人最佳不再可被伪造成绩污染。
+- 粘贴拦截：输入区与结算提交路径同时阻止剪贴板整段注入。
+- QA 隔离：`qa/*` 默认 `BASE=http://127.0.0.1:8202`；指向 `:8200` 或非本机地址时拒绝运行（需 `TEMPO_ALLOW_PROD=1`）；`qa/flow.py` 的 `DELETE /api/records`、`DELETE /api/favs` 只有 `TEMPO_ALLOW_DESTRUCTIVE=1` 才执行，否则打印 SKIP。
+- 凭据清理：移除 QA 脚本中硬编码的生产账号与口令，改为 `TEMPO_QA_*` 环境变量；仓库、文档与提交不再包含明文口令。
+- `/qa` 封锁：QA 截图/结果不再写入 `app/static/qa`，静态服务对 `/qa/*` 返回 404；QA 截图默认写 `qa/shots/`（gitignore）。
+- 生产 seed 关闭：systemd 单元固定 `Environment=TEMPO_SEED=0`，部署链路不再写入演示账号。
+- 发布脚本恢复 TLS 证书校验（移除不安全 `ssl` context），Git Data API 发布逻辑不变。
+- 部署加固：先 WAL 安全备份数据库（`.backup` → `/root/tempo-backups/`）再下载/切换代码；临时目录解包，`data/` 与 `.secrets/` 不被覆盖；解包后删除 `app/static/qa`；重启后校验 `/api/health` 版本，失败打印备份路径与回滚提示且不自动回滚数据库。
+
+**修复**
+
+- keep-alive：415/413/logout 等错误路径消费请求体，避免残留 JSON 污染同一连接后续请求。
+- 参数校验：`/api/records?limit=abc`、`/api/teacher/records?user_id=abc` 等非法参数返回 400，不再 500 或静默兜底。
+- 键盘：练习舞台 Enter/Space 与按钮激活、专注模式隐藏控件不可聚焦、路由切换后焦点回到主内容。
+- 对比度：深色与自定义主题的文字/控件对比度提升到 WCAG AA。
+- 监听泄漏：结算页 `MutationObserver` 与 `tempo:login` 监听在离开时清理，不再随每轮练习累积。
+
+**文档与 QA**
+
+- `README` 修正 API 表（`/api/records` GET/POST/DELETE、`/api/keyerrors/merge`）、测试命令（加 `qa/api_inproc.py`）、WAL 安全备份与 `TEMPO_SEED=0` 部署说明，版本改为 1.1.1。
+- `docs/QA.md` 统一隔离端口为 `:8202`、补充破坏性开关说明、Lighthouse 改为移动端口径、截图清单补齐到 38 张。
+- `docs/evidence/README.md` 端口与产物路径纠正；`qa/api_inproc.py` 新增 `/qa/a11y.json` 404、非法 `limit`/`user_id` 400 三条断言。
+
 ## v1.1.0 · 2026-12-06
 
 从 ReactBits 的视效语言中挑选了 4 个与 Tempo「安静编辑桌」适配的效果，全部原生实现，无新增依赖：

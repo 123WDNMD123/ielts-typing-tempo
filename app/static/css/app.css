@@ -373,7 +373,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   color: var(--accent-contrast);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-ink) 40%, transparent);
 }
-.btn--primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn--primary:hover {
+  /* Darkening the accent (instead of using the light-on-dark --accent-ink
+     tone) keeps white button text legible in the dark theme too. */
+  background: color-mix(in srgb, var(--accent) 76%, #000);
+  border-color: color-mix(in srgb, var(--accent) 76%, #000);
+}
 .btn--ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn--ink:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
 .btn--ghost { background: transparent; border-color: transparent; color: var(--ink-soft); }
@@ -1125,10 +1130,10 @@ input[type="range"] { accent-color: var(--accent); }
   inset: 0;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--accent-contrast);
   font-size: 15px;
   font-weight: 700;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .swatch i { position: absolute; inset: 4px; border-radius: 50%; }
 .color-input { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); background: var(--sheet); border-radius: var(--r-sm); }
@@ -1206,8 +1211,8 @@ input[type="range"] { accent-color: var(--accent); }
   pointer-events: auto;
   animation: toastin var(--t-base) var(--ease-out);
 }
-.toast--err { background: var(--err); color: #fff; }
-.toast--ok { background: var(--ok); color: #fff; }
+.toast--err { background: var(--err-surface); color: var(--on-err); }
+.toast--ok { background: var(--ok-surface); color: var(--on-ok); }
 .toast button { margin-left: auto; background: none; border: 0; color: inherit; font-size: 12px; text-decoration: underline; }
 .toast.is-out { opacity: 0; transform: translateY(6px); transition: opacity var(--t-micro), transform var(--t-micro); }
 @keyframes toastin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

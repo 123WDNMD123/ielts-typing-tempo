@@ -7,8 +7,9 @@
 - 线上地址：<http://47.120.61.237:8200/>
 - 源码：<https://github.com/123WDNMD123/ielts-typing-tempo>
 - 语料：参考项目 `data.js` 离线迁移，1262 词条 / 547 学术词 / 176 词组 / 32 篇 / 64 表达
+- v1.1.1 说明：本次为安全/修复版本（成绩防伪、粘贴拦截、QA 隔离、`/qa` 封锁、seed 关闭、keep-alive、参数 400、对比度、键盘与监听泄漏修复），未重跑浏览器全量；回归范围限定为 `qa/api_inproc.py` 进程内断言、`tools/audit.py` 与 `tools/jscheck.py`。
 
-> 截图位于 `docs/evidence/`，原始 QA 产物在服务器 `/root/tempo/app/static/qa/`。
+> 截图位于 `docs/evidence/`，原始 QA 产物在服务器 `qa/shots/`（已 gitignore，不再写入 `app/static/`；`/qa/` 静态访问已封锁为 404）。
 
 ## 1. 结果总览
 
@@ -26,7 +27,7 @@
 | 深色主题（`qa/theme.py`） | 2 | **2 / 2** | `23…24*.png` |
 | 静态审计（`tools/audit.py`） | 资源/占位/外链/控制台 | **PASS** | §7 |
 | JS 语法（`tools/jscheck.py`，esprima） | 21 个模块 | **21 / 21** | §7 |
-| Lighthouse（桌面，可选） | 性能/无障碍/最佳实践/SEO | 见 §8 | `lighthouse.json` |
+| Lighthouse（移动端默认配置，可选） | 性能/无障碍/最佳实践/SEO | 见 §8 | `lighthouse.json` |
 
 ## 2. 浏览器冒烟（12/12）
 
@@ -69,7 +70,7 @@
 >
 > 无头 Chromium 的帧率与真实设备不完全等价；60fps 目标在普通笔记本/中端手机仍建议真机复测。
 >
-> 生产 `:8200` 复测（Cathy / 游客）：标题遮罩 9 段、台灯 `opacity≈0.99`、手记数字 `aria-hidden` + `sr-only` 终值、设置开合正常、console/pageerror 0；生产库账号与成绩未重置。
+> 生产 `:8200` 复测（受控 QA 账号 / 游客；口令不入库）：标题遮罩 9 段、台灯 `opacity≈0.99`、手记数字 `aria-hidden` + `sr-only` 终值、设置开合正常、console/pageerror 0；生产库账号与成绩未重置。
 
 ## 6.1 v1.1.0 视效专项（8/8）
 
@@ -129,25 +130,56 @@
 | `22-share.png` | 分享卡预览 |
 | `23-dark-today.png` | 深色今日 |
 | `24-dark-stats.png` | 深色手记 |
-| `share-card.png` | 1200×675 分享卡 |
 | `25-video-frame.png` | 录屏中的专注打字帧 |
+| `26-login-nodemo.png` | 登录框已隐藏演示账号提示 |
+| `27-settings-session-before.png` | 1568×1045 练习中打开设置前（复现视口） |
+| `28-settings-open-start.png` | 设置打开首帧：飞行壳与触发按钮同源 |
+| `29-settings-open-mid.png` | 设置打开中段：同纸色、直角、无边框跳变 |
+| `30-settings-open-settled.png` | 设置落定 |
+| `31-settings-close-mid.png` | 关闭中：真实面板滑出、无空飞行壳 |
+| `32-settings-dark-open.png` | 深色主题设置打开 |
+| `33-effects-today.png` | v1.1 房间标题遮罩落定后的今日页 |
+| `34-effects-lamp.png` | v1.1 纸张台灯跟随指针 |
+| `35-effects-stats-counting.png` | v1.1 手记汇总数字计数中 |
+| `36-effects-stats-final.png` | v1.1 手记汇总数字落定 |
+| `37-effects-result.png` | v1.1 结算 WPM 计数落定 |
+| `38-prod-effects-today.png` | v1.1 生产实例（`:8200`）今日页：遮罩落定、台灯可见 |
+| `share-card.png` | 1200×675 分享卡 |
 | `tempo-motion.webm` | 房间切换 / 设置飞行 / 专注模式录屏（约 3MB） |
+
+共 38 张截图 + 分享卡原图 + 录屏 + `a11y.json` / `lighthouse.json`，与 `docs/evidence/` 实际文件一致。
 
 ## 10. 复现命令
 
 ```bash
-# 服务器
+# 服务器：浏览器 QA 只对隔离实例（默认 8202）运行，口令只走环境变量
 cd /root/tempo
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/smoke.py
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/flow.py
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/motion.py
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/a11y.py
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/share.py
-BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/theme.py
+export BASE=http://127.0.0.1:8202
+export TEMPO_QA_USER=student01        # 可选，默认 student01
+export TEMPO_QA_PASSWORD=...          # 必填：QA 账号口令，不写进仓库/文档
+# flow.py / visual.py 的教师、管理员默认复用 TEMPO_QA_PASSWORD；
+# 账号或口令不同时再设 TEMPO_QA_TEACHER_USER/_PASSWORD、TEMPO_QA_ADMIN_USER/_PASSWORD。
 
+/root/qa/venv/bin/python qa/smoke.py
+/root/qa/venv/bin/python qa/motion.py
+/root/qa/venv/bin/python qa/a11y.py
+/root/qa/venv/bin/python qa/share.py
+/root/qa/venv/bin/python qa/theme.py
+/root/qa/venv/bin/python qa/settings_audit.py
+/root/qa/venv/bin/python qa/effects_audit.py
+
+# flow.py 默认跳过 DELETE /api/records 与 DELETE /api/favs（不碰既有数据）；
+# 需要“先清空再回归”时才显式打开破坏性开关：
+TEMPO_ALLOW_DESTRUCTIVE=1 /root/qa/venv/bin/python qa/flow.py
+
+# 确需检查生产时必须显式放行（会写会话/偏好；成绩套件不要对生产开）：
+TEMPO_ALLOW_PROD=1 BASE=http://127.0.0.1:8200 /root/qa/venv/bin/python qa/smoke.py
+
+# 截图默认写入 qa/shots/（已 gitignore），可用 SHOTS=/path 覆盖。
 # 本地（不需要浏览器）
 TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python3 -m unittest app.tests.test_core -v
 TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python3 -m unittest app.tests.test_api -v
+python3 qa/api_inproc.py             # 进程内 HTTP 断言（无需端口/浏览器）
 python3 tools/audit.py
 python3 tools/jscheck.py
 ```
@@ -159,3 +191,5 @@ python3 tools/jscheck.py
 - 未做屏幕阅读器（VoiceOver/NVDA）人工走查；axe 自动扫描 0 serious/critical，但不能替代人工。
 - 中途刷新会丢失未结算进度（有 beforeunload 提示；结算保存失败不会丢结果）。这是明确取舍，未用本地草稿冒充云端。
 - 547 个学术词中 84 条没有释义，只作为打字课程素材。
+- 浏览器套件需要 Playwright + Chromium 与本地 `qa/axe.min.js`（不入库）；`qa/shots/` 产物不随静态服务发布。
+- v1.1.1 未重跑浏览器全量，上述浏览器结果均为 v1.1.0 数据；浏览器回归需在隔离实例重新执行后再更新本报告。
