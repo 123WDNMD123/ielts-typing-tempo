@@ -86,12 +86,12 @@ def v13_effects(page, ctx, b):
     ink = page.evaluate("() => ({count: window.__inkCount, max: window.__inkMax})")
     rec("effects.ink", 10 <= ink["count"] <= 20 and ink["max"] <= 1, {"typed": typed, **ink})
 
-    # K. one wrong key -> translateX shake <100ms on the current char
-    target = page.evaluate("() => (document.querySelector('.focus-word .char.active') || {}).textContent || 'a'")
-    wrong = "z" if target != "z" else "q"
-    page.keyboard.press(wrong)
-    page.wait_for_timeout(30)
+    # K. one wrong key -> translateX shake <100ms on the current char.  Dispatch
+    # in-page and sample synchronously so the 80ms animation is caught reliably.
     shake = page.evaluate("""() => {
+      const target = (document.querySelector('.focus-word .char.active') || {}).textContent || 'a';
+      const wrong = target !== 'z' ? 'z' : 'q';
+      document.dispatchEvent(new KeyboardEvent('keydown', {key: wrong, bubbles: true, cancelable: true}));
       const el = document.querySelector('.focus-word .char.active');
       if (!el) return null;
       return el.getAnimations().map(a => ({dur: a.effect.getTiming().duration,

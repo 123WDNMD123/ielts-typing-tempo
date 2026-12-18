@@ -592,9 +592,13 @@ export function openSession(config, opts) {
       inkTimes = inkTimes.filter((t) => now - t < 1000);
       if (inkTimes.length >= 12) return;
       inkTimes.push(now);
-      const span = model.engine.mode === "words"
-        ? (wordView.querySelector(".focus-word") || {}).children?.[info.index]
-        : textView.childNodes[info.index];
+      let span = null;
+      if (model.engine.mode === "words") {
+        const fw = wordView.querySelector(".focus-word");
+        span = fw ? fw.children[info.index] : null;
+      } else {
+        span = textView.childNodes[info.index];
+      }
       if (!span || !span.classList) return;
       const prev = stage.querySelector(".is-inked");
       if (prev && prev !== span) prev.classList.remove("is-inked");
