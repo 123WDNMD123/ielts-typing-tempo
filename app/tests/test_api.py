@@ -81,7 +81,7 @@ class ApiTests(unittest.TestCase):
         status, payload, headers = c.request("/api/health")
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["version"], "1.1.1")
+        self.assertEqual(payload["version"], server.VERSION)
         self.assertNotIn("Python", headers.get("Server", ""))
         status, payload, headers = c.request("/")
         self.assertEqual(status, 200)
