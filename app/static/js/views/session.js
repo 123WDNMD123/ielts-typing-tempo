@@ -12,7 +12,7 @@ import { TypingEngine } from "../typing.js";
 import { audio, speak, speechAvailable } from "../audio.js";
 import { openSettings } from "./settings.js";
 import { openShare } from "../share.js";
-import { showDialog, toast, copyText, confirmAction, openAuth } from "../ui.js";
+import { showDialog, toast, copyText, confirmAction, openAuth, pushBackLayer, lockAppInert, unlockAppInert } from "../ui.js";
 import { keyboardView, fingerName } from "../parts.js";
 import * as api from "../api.js";
 import * as content from "../content.js";
@@ -149,6 +149,7 @@ export function openSession(config) {
     let pausedByModal = false;
     let pausedByHidden = false;
     let manualPaused = false;
+    let pausedByBlur = false;
     let resultState = null;
     let savedRecord = null;
     let saveState = "idle";
@@ -174,6 +175,9 @@ export function openSession(config) {
     const soundIcon = el("span");
     const soundBtn = el("button", { class: "icon-btn", type: "button", "aria-label": "按键音开关" }, soundIcon);
     const focusBtn = el("button", { class: "icon-btn", type: "button", "aria-label": "切换专注模式" }, icon("target"));
+    /* v1.2 B1: explicit keyboard dismiss for touch devices; shown only while
+       html[data-keyboard="open"] (see app.css .kb-close). */
+    const kbCloseBtn = el("button", { class: "icon-btn kb-close", type: "button", "aria-label": "收起键盘", "data-kb-close": "" }, icon("chevronDown"));
     const settingsBtn = el("button", { class: "icon-btn", type: "button", "aria-label": "打开设置" }, icon("sliders"));
     const closeBtn = el("button", { class: "icon-btn", type: "button", "aria-label": "结束练习并返回" }, icon("chevronLeft"));
 
@@ -188,7 +192,7 @@ export function openSession(config) {
         el("div", { class: "hud-cell hud-cell--accent" }, hudWpm, el("span", { text: "WPM" })),
         el("div", { class: "hud-cell" }, hudAcc, el("span", { text: "准确率" })),
         el("div", { class: "hud-cell" }, hudTime, el("span", { text: model.engine.durationSec ? "剩余" : "用时" }))),
-      el("div", { class: "stage-tools" }, soundBtn, timeButton(model), focusBtn, settingsBtn)
+      el("div", { class: "stage-tools" }, kbCloseBtn, soundBtn, timeButton(model), focusBtn, settingsBtn)
     );
 
     const kicker = el("div", { class: "stage-kicker stage-chrome" },
@@ -210,10 +214,13 @@ export function openSession(config) {
     const input = el("textarea", {
       class: "type-input",
       "aria-label": "打字输入区",
+      lang: "en",
       autocomplete: "off",
       autocapitalize: "off",
       autocorrect: "off",
       spellcheck: "false",
+      "data-gramm": "false",
+      enterkeyhint: "done",
       inputmode: "text",
       rows: "1",
     });
@@ -233,10 +240,11 @@ export function openSession(config) {
     document.body.appendChild(stage);
     document.body.style.overflow = "hidden";
     const appRoot = document.getElementById("app");
-    if (appRoot) {
-      appRoot.inert = true;
-      appRoot.setAttribute("aria-hidden", "true");
-    }
+    lockAppInert();
+    if (appRoot) appRoot.setAttribute("aria-hidden", "true");
+    /* v1.2 D: Android back exits the stage through the same guarded path as
+       the close button (mid-practice asks for confirmation). */
+    const unregisterBack = pushBackLayer(requestClose);
 
     if (model.engine.mode === "words") {
       typeView.appendChild(wordView);
@@ -249,6 +257,17 @@ export function openSession(config) {
     buildFoot();
     refreshHud();
     focusInput();
+    /* v1.2 D2: one-time English-keyboard guidance on touch devices.  The
+       single-character policy stays; whole-word IME commits are rejected with
+       visible feedback (warnBlockedInput). */
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        if (!localStorage.getItem("tempo.kbGuide.v1")) {
+          localStorage.setItem("tempo.kbGuide.v1", "1");
+          toast("练习文本为英文：建议使用英文键盘逐字输入", null, { duration: 6000 });
+        }
+      } catch (err) { /* private mode: skip the one-time flag */ }
+    }
     audio.configure(state.prefs);
 
     document.addEventListener("keydown", onDocKeydown, true);
@@ -268,15 +287,41 @@ export function openSession(config) {
     }
     stage.addEventListener("dragover", (event) => { event.preventDefault(); });
     input.addEventListener("beforeinput", onBeforeInput);
+    /* v1.2 B1: no more 30ms focus steal-back.  When focus leaves the stage
+       entirely (OS keyboard dismissed by tapping away, browser chrome, another
+       app), the clock and sampling pause; tapping the input or the pause veil's
+       continue button resumes.  A short grace window avoids pausing for taps on
+       in-stage controls (word-card continue, toolbar), which refocus the input
+       themselves.  The keyboard-dismiss button pauses explicitly. */
+    let blurTimer = 0;
     input.addEventListener("blur", () => {
-      if (!closed && !pausedByModal && !pausedByHidden && !resultState) {
-        setTimeout(() => {
-          if (!closed && document.activeElement !== input && !document.querySelector(".dialog.open, .sheet.open, .palette.open")) {
-            focusInput();
-          }
-        }, 30);
+      if (closed || resultState) return;
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (closed || resultState || document.activeElement === input) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && stage.contains(active)) return;
+        pausedByBlur = true;
+        syncPause();
+      }, 120);
+    });
+    input.addEventListener("focus", () => {
+      clearTimeout(blurTimer);
+      if (pausedByBlur) {
+        pausedByBlur = false;
+        syncPause();
       }
     });
+    /* v1.2 B: keyboard open/close changes the visual viewport; keep the
+       current character inside the yielding stage (one-time scroll on state
+       change, not per-keystroke reflow). */
+    const onViewportResize = () => {
+      if (closed || resultState) return;
+      const target = model.engine.mode === "words" ? wordView.querySelector(".focus-word") : activeSpan;
+      if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
+    };
+    window.addEventListener("resize", onViewportResize);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewportResize);
     typeArea.addEventListener("click", () => focusInput());
     pauseVeil.querySelector("button").addEventListener("click", () => {
       manualPaused = false;
@@ -292,6 +337,16 @@ export function openSession(config) {
     exitFocus.addEventListener("click", () => setFocus(false));
     skipBtn.addEventListener("click", doSkip);
     kbdBtn.addEventListener("click", showKeyboardHelp);
+    kbCloseBtn.addEventListener("click", () => {
+      pausedByBlur = true;
+      syncPause();
+      input.blur();
+      /* Explicit dismiss: mark closed immediately.  The OS restores the
+         viewport asynchronously (and emulated resizes-content may not restore
+         it at all); the next real resize/focus recomputes the state. */
+      document.documentElement.dataset.keyboard = "closed";
+      document.documentElement.style.setProperty("--kb", "0px");
+    });
     soundBtn.addEventListener("click", () => {
       import("../store.js").then(({ updatePrefs }) => {
         updatePrefs({ sound: !state.prefs.sound });
@@ -698,6 +753,9 @@ export function openSession(config) {
       if (now - blockedNoticeAt < 1500) return;
       blockedNoticeAt = now;
       announce("只能逐字输入：粘贴、拖放与自动填充的内容已被忽略");
+      /* v1.2 D2: visible feedback, not screen-reader-only — mobile whole-word
+         commits / autocorrect replacements must be obviously rejected. */
+      toast("移动端请逐字输入，或关闭键盘自动纠错", null, { duration: 2600 });
     }
 
     function acceptValue(value) {
@@ -732,7 +790,7 @@ export function openSession(config) {
 
     /* ------------------------------------------------------------ pause */
     function anyPause() {
-      return manualPaused || pausedByModal || pausedByHidden;
+      return manualPaused || pausedByModal || pausedByHidden || pausedByBlur;
     }
 
     function syncPause() {
@@ -740,9 +798,11 @@ export function openSession(config) {
       if (anyPause()) {
         if (engine.state === "running") engine.pause();
         typeArea.classList.add("is-paused");
-            pauseVeil.querySelector("p").textContent = manualPaused
+        pauseVeil.querySelector("p").textContent = manualPaused
           ? "计时已停止，继续后顺延。"
-          : pausedByHidden ? "页面离开时自动暂停，回来后继续。" : "设置面板关闭后自动继续。";
+          : pausedByHidden ? "页面离开时自动暂停，回来后继续。"
+          : pausedByBlur ? "输入区失焦已暂停，点击输入区或「继续输入」恢复。"
+          : "设置面板关闭后自动继续。";
       } else {
         typeArea.classList.remove("is-paused");
         if (engine.started && engine.state === "paused") engine.resume();
@@ -951,7 +1011,7 @@ export function openSession(config) {
       });
       if (nextBtn) {
         nextBtn.addEventListener("click", () => {
-          finishClose(false);
+          finishClose(false, true);
           setTimeout(() => {
             openSession({ kind: "sentence", expression: nextSentence }).then(() => {
               document.dispatchEvent(new CustomEvent("tempo:refresh"));
@@ -1026,7 +1086,7 @@ export function openSession(config) {
     }
 
     function restart() {
-      finishClose(false);
+      finishClose(false, true);
       setTimeout(() => {
         openSession(config).then(() => {
           document.dispatchEvent(new CustomEvent("tempo:refresh"));
@@ -1097,7 +1157,7 @@ export function openSession(config) {
       });
     }
 
-    function finishClose(saved) {
+    function finishClose(saved, replaceHistory) {
       if (closed) return;
       closed = true;
       cleanupResult();
@@ -1107,14 +1167,16 @@ export function openSession(config) {
       document.removeEventListener("tempo:modal-open", onModalOpen);
       document.removeEventListener("tempo:modal-close", onModalClose);
       window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("resize", onViewportResize);
+      if (window.visualViewport) window.visualViewport.removeEventListener("resize", onViewportResize);
       clearTimeout(errorTimer);
+      clearTimeout(blurTimer);
       input.value = "";
       stage.remove();
       document.body.style.overflow = "";
-      if (appRoot) {
-        appRoot.inert = false;
-        appRoot.removeAttribute("aria-hidden");
-      }
+      unregisterBack(replaceHistory);
+      unlockAppInert();
+      if (appRoot) appRoot.removeAttribute("aria-hidden");
       refreshKeyErrors().catch(() => {});
       if (config.onClose) config.onClose(saved);
       resolve({ saved, result: resultState });

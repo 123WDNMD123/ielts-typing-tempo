@@ -1,0 +1,52 @@
+# Tempo CI gate — PLAN-v1.2-mobile.md §3F / §5.11
+# Offline by design: stdlib-only Python, vendored esprima, no pip installs.
+# Browser suites (qa/smoke.py, qa/mobile.py, ...) are release-time manual runs,
+# not CI gates; nothing here deploys.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Unit tests — core
+        run: TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python -m unittest app.tests.test_core -v
+
+      - name: Unit tests — API (loopback ThreadingHTTPServer)
+        run: TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python -m unittest app.tests.test_api -v
+
+      - name: In-process API sweep
+        run: TEMPO_PBKDF2_ROUNDS=2000 TEMPO_QUIET=1 python qa/api_inproc.py
+
+      - name: Static project audit
+        run: python tools/audit.py
+
+      - name: JS parse — vendored esprima (offline)
+        run: python tools/jscheck.py
+
+      - name: node --check every frontend module
+        run: |
+          set -euo pipefail
+          find app/static/js -type f -name '*.js' -print0 | sort -z | xargs -0 -n1 node --check
+          echo "node --check OK: $(find app/static/js -type f -name '*.js' | wc -l) files"
+
+      - name: Python syntax gate — qa + tools
+        run: python -m py_compile qa/*.py tools/*.py

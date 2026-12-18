@@ -5,7 +5,7 @@ import {
   applyPrefs, effectiveMotion, onReducedMotionChange, isStaff, updatePrefs,
 } from "./store.js";
 import motion from "./motion.js";
-import { toast } from "./ui.js";
+import { toast, pushBackLayer, lockAppInert, unlockAppInert } from "./ui.js";
 import { openSettings } from "./views/settings.js";
 import { openAuth } from "./views/auth.js";
 import { openSession } from "./views/session.js";
@@ -53,7 +53,58 @@ function bootError(error) {
   );
 }
 
+/* v1.2 A2: visualViewport -> --vvh/--kb + html[data-keyboard].  iOS keeps the
+   layout viewport full-height when the soft keyboard opens, so fixed layers
+   yield via var(--kb); Android (interactive-widget=resizes-content) shrinks
+   the layout itself and --kb stays ~0 there. */
+function initViewport() {
+  const rootEl = document.documentElement;
+  const vv = window.visualViewport;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const orientKey = () => (window.innerWidth >= window.innerHeight ? "landscape" : "portrait");
+  let maxInner = window.innerHeight;
+  const maxByOrient = { portrait: 0, landscape: 0 };
+  maxByOrient[orientKey()] = maxInner;
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const inner = window.innerHeight;
+    const height = vv ? vv.height : inner;
+    const offset = vv ? vv.offsetTop : 0;
+    const kb = Math.max(0, Math.round(inner - height - offset));
+    const open = kb > 80 || (coarse && inner < maxInner * 0.75);
+    if (!open) {
+      maxInner = Math.max(maxInner, inner);
+      const key = orientKey();
+      maxByOrient[key] = Math.max(maxByOrient[key], inner);
+    }
+    rootEl.style.setProperty("--vvh", Math.round(height) + "px");
+    rootEl.style.setProperty("--kb", (open ? kb : 0) + "px");
+    rootEl.dataset.keyboard = open ? "open" : "closed";
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+  update();
+  window.addEventListener("resize", schedule);
+  /* The keyboard shrink itself can cross the square aspect (768x1024 ->
+     768x594) and fire orientationchange: never lower the baseline while the
+     keyboard is open; on a real rotation adopt the new orientation's own
+     baseline so landscape does not inherit the portrait height. */
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => {
+      if (rootEl.dataset.keyboard !== "open") {
+        maxInner = Math.max(maxByOrient[orientKey()], window.innerHeight);
+      }
+      schedule();
+    }, 120);
+  });
+  if (vv) {
+    vv.addEventListener("resize", schedule);
+    vv.addEventListener("scroll", schedule);
+  }
+}
+
 async function boot() {
+  initViewport();
   applyPrefs();
   motion.init(effectiveMotion());
   onReducedMotionChange(() => {
@@ -403,8 +454,7 @@ function openPalette() {
     paletteState.input.focus();
     return;
   }
-  const app = document.getElementById("app");
-  if (app) app.inert = true;
+  lockAppInert();
   const scrim = el("div", { class: "scrim" });
   const palette = el("div", { class: "palette", role: "dialog", "aria-modal": "true", "aria-label": "命令面板" });
   const input = el("input", { class: "palette-input", placeholder: "输入命令、栏目或动作…", "aria-label": "命令搜索" });
@@ -447,16 +497,17 @@ function openPalette() {
     draw();
   }
   function runItem(item) {
-    close();
+    close(true);
     setTimeout(() => item.run(), 10);
   }
-  function close() {
+  function close(replace) {
     if (!paletteState) return;
     paletteState = null;
     document.removeEventListener("keydown", onKey, true);
     scrim.remove();
     palette.remove();
-    if (app) app.inert = false;
+    unlockAppInert();
+    unregisterBack(replace);
     if (previous && previous.focus) previous.focus();
   }
   function onKey(event) {
@@ -485,6 +536,7 @@ function openPalette() {
     input.focus();
   });
   paletteState = { close, input, palette };
+  const unregisterBack = pushBackLayer(close);
   draw();
 }
 

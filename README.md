@@ -6,7 +6,7 @@
 >
 > **源码仓库**：<https://github.com/123WDNMD123/ielts-typing-tempo>
 >
-> **当前版本**：v1.1.1 · [更新记录](docs/CHANGELOG.md) · [Release v1.1.1](https://github.com/123WDNMD123/ielts-typing-tempo/releases/tag/v1.1.1)
+> **当前版本**：v1.2.0（移动端适配，待发布）· [更新记录](docs/CHANGELOG.md) · 线上仍为 [Release v1.1.1](https://github.com/123WDNMD123/ielts-typing-tempo/releases/tag/v1.1.1)
 >
 > 这是对参考项目 `ielts-typing-practice` 的一次**从头重构**：信息架构、视觉语言与动效编排全部重做，只迁移语料数据与功能清单。后端仍坚持零第三方依赖（Python 标准库 + SQLite），前端是原生 ES Modules，**无构建步骤、无 CDN**。
 
@@ -277,12 +277,14 @@ WantedBy=multi-user.target
 
 ## 已知限制
 
-- 无 HTTPS（沿用现有服务器安全组状态）；生产建议加反向代理与证书。
+- 无 HTTPS（沿用现有服务器安全组状态）；生产建议加反向代理与证书。无安全上下文时系统分享（`navigator.share`）与剪贴板 API 不可用，分享卡降级为 PNG 下载 + 保存提示（v1.2）。
+- 移动端输入保持单字符策略：IME 整词上屏/自动纠错会被拒绝并有可见提示，建议英文键盘逐字输入（v1.2 D2）；整词放行需服务端会话证明，留待 v1.3。
+- 移动端真机（iOS Safari / Android Chrome）键盘、TTS、旋转、200% 字体、读屏为人工回归项，见 `qa/mobile.py` 的 manual-only 清单（v1.2 D6）。
 - IPA 字体覆盖常用 IPA 字符；极少数字体缺字时回退到系统音标字体。
 - 发音依赖浏览器 `SpeechSynthesis` 的英语语音；不可用时按钮会明确提示并保留音标/释义。
 - 分级课程的 547 个学术词中约 84 条在参考语料中没有释义，因此只作为打字材料，不进入释义词表。
 - 演示账号仅用于验收；上线后请修改或关闭种子。
-- 浏览器 QA 依赖 Playwright + Chromium，且 `qa/axe.min.js` 需在本地放置（不入库）；干净 clone 不能直接跑浏览器套件。
+- 浏览器 QA 依赖 Playwright + Chromium，且 `qa/axe.min.js` 需在本地放置（不入库）；干净 clone 不能直接跑浏览器套件。CI（`.github/workflows/ci.yml`）只跑无浏览器门禁。
 
 ## 致谢
 

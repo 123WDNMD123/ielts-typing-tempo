@@ -1,13 +1,13 @@
 # QA 报告 · Tempo 雅思打字台
 
-- 日期：2026-12-06（北京时间）
-- 版本：v1.1.0（ReactBits 视效适配：文字遮罩、数字滚动、磁吸、纸张台灯）
-- 说明：为避免触碰线上账号与成绩，v1.1.0 全量回归运行在与生产同代码、同静态资源的隔离实例 `:8202`（QA 数据库）上；`:8200` 生产实例仅做只读冒烟与设置专项复测。
+- 日期：2026-12-06（北京时间）；**v1.2 回归更新：2026-12-18**
+- 版本：v1.1.0 基线 + **v1.2.0 移动端回归（见 §12）**
+- 说明：为避免触碰线上账号与成绩，全量回归运行在与生产同代码、同静态资源的隔离实例 `:8202`（QA 数据库）上；`:8200` 生产实例仅做只读冒烟与设置专项复测。v1.2 回归在服务器 `/root/tempo-v12-qa` 隔离目录运行（生产 `/root/tempo` 未触碰）。
 - 环境：阿里云 ECS（Alibaba Cloud Linux 8，Python 3.11.13），Chromium 133.0.6943.141，Playwright 1.65.3（`/root/qa/venv`），无头模式
 - 线上地址：<http://47.120.61.237:8200/>
 - 源码：<https://github.com/123WDNMD123/ielts-typing-tempo>
 - 语料：参考项目 `data.js` 离线迁移，1262 词条 / 547 学术词 / 176 词组 / 32 篇 / 64 表达
-- v1.1.1 说明：本次为安全/修复版本（成绩防伪、粘贴拦截、QA 隔离、`/qa` 封锁、seed 关闭、keep-alive、参数 400、对比度、键盘与监听泄漏修复），未重跑浏览器全量；回归范围限定为 `qa/api_inproc.py` 进程内断言、`tools/audit.py` 与 `tools/jscheck.py`。
+- v1.1.1 说明：安全/修复版本，当时未重跑浏览器全量；**该缺口已在 2026-12-18 的 v1.2 回归中补齐**（§12）。
 
 > 截图位于 `docs/evidence/`，原始 QA 产物在服务器 `qa/shots/`（已 gitignore，不再写入 `app/static/`；`/qa/` 静态访问已封锁为 404）。
 
@@ -15,8 +15,8 @@
 
 | 套件 | 用例 | 结果 | 证据 |
 |---|---|---|---|
-| 领域单测（`app/tests/test_core.py`） | 27 | **27 / 27** | 本报告 §3 |
-| HTTP 端到端（`app/tests/test_api.py`） | 15 | **15 / 15** | §4 |
+| 领域单测（`app/tests/test_core.py`） | 33 | **33 / 33**（v1.1.1 起；v1.2 复跑全绿） | 本报告 §3 |
+| HTTP 端到端（`app/tests/test_api.py`） | 20 | **20 / 20**（需回环环境；受限沙箱用 `qa/api_inproc.py` 66 条替代） | §4 |
 | 浏览器冒烟（`qa/smoke.py`） | 12 | **12 / 12** | `01…09*.png` |
 | 核心流程（`qa/flow.py`） | 11 | **11 / 11** | `10…19*.png` |
 | 动效/性能（`qa/motion.py`） | 8 | **8 / 8** | `20…21*.png` |
@@ -192,4 +192,73 @@ python3 tools/jscheck.py
 - 中途刷新会丢失未结算进度（有 beforeunload 提示；结算保存失败不会丢结果）。这是明确取舍，未用本地草稿冒充云端。
 - 547 个学术词中 84 条没有释义，只作为打字课程素材。
 - 浏览器套件需要 Playwright + Chromium 与本地 `qa/axe.min.js`（不入库）；`qa/shots/` 产物不随静态服务发布。
-- v1.1.1 未重跑浏览器全量，上述浏览器结果均为 v1.1.0 数据；浏览器回归需在隔离实例重新执行后再更新本报告。
+- v1.1.1 浏览器回归缺口已于 2026-12-18 补齐（§12）；真机人工项（D6）仍待所有者设备配合执行。
+
+## 12. v1.2 回归（2026-12-18，隔离目录 `/root/tempo-v12-qa`）
+
+基线 v1.1.1 + v1.2.0 移动端 A–F 全部改动；生产 `/root/tempo` 与 `:8200` 未触碰。
+
+### 12.1 既有套件重跑（补齐 v1.1.1 缺口）
+
+| 套件 | 结果 |
+|---|---|
+| smoke | **12/12** |
+| flow（`TEMPO_ALLOW_DESTRUCTIVE=1`，仅隔离库） | **11/11** |
+| motion | **8/8** |
+| share | **3/3** |
+| theme | **2/2** |
+| settings_audit | **6/6** |
+| effects_audit | **8/8** |
+| a11y（11 表面） | **11/11，0 serious/critical** |
+
+QA 脚本适配（非产品缺陷）：
+- axe 注入：`add_script_tag` 内联脚本被 v1.1.1 CSP `script-src 'self'` 拒绝 → a11y/theme/mobile 改为 `page.evaluate(本地 axe 源码)`（CDP 级注入，仍绝不走 HTTP `/qa`）。
+- 登录限流（每 IP+账号 10 次/600s）被连续套件触发 → 重启隔离实例清空内存窗口（不影响生产）。
+
+### 12.2 移动设备矩阵（`qa/mobile.py`，v1.2 新增）
+
+6 视口（320×568 / 360×740 / 390×844 / 414×896 / 768×1024 / 横屏 844×390）× 全链路场景，164 项断言。首轮 137/164，暴露并已修复：
+
+产品缺陷（已修）：
+1. 键盘弹起时页脚 CTA 在可视区外 → `session-foot` 键盘态 sticky 底部 + 舞台紧凑化（隐藏 kicker/curve/word-stream、type-area min-height:0、head 44px）+ 视口变化时当前字符 scrollIntoView。
+2. 点「收起键盘」后 `data-keyboard` 滞后 → 点击立即写 `closed` 与 `--kb:0`。
+3. 对话框关闭的异步 `history.back()` 与舞台 `pushState` 竞态（Android 返回直接退出练习）→ `showDialog/showSheet` close 增加 replace 参数；practice/library/settings 退出登录/重练/下一句衔接处用 `close(true)`。
+4. 键盘收缩跨过方形纵横比触发 `orientationchange`、高度基线被重置（768×1024 键盘态丢失）→ 按 orientation 分别记录基线，键盘弹起期间不降基线。
+
+测试契约修正：
+5. resizes-content 模拟下 `inner==vvHeight`、`--kb=0` 是正确行为（布局已缩，无需二次让位）→ 契约判定区分布局收缩模式与覆盖式键盘模式。
+6. 复习种子词被前序视口评分到未来、且种子后页面状态未刷新 → 每视口独立种子词 + 种子后 reload。
+
+第二轮结果：242/249（contract-missing 清零），剩余 7 项为安全区归属表面与触控尺寸问题，第三轮修复：
+7. `stage-head` 自身消费顶部安全区（原在 `.stage` padding，视觉等价但表面断言按元素自身 padding）；`.stage` 顶部让位移除避免双重 inset。
+8. `dialog-foot`/`sheet-foot` 底部安全区改为全尺寸生效（桌面 `env()=0` 不受影响），不再仅 ≤620。
+9. masthead/room 左右消费 `--sa-left/right`（横屏刘海）；音量滑杆 `min-height:44px`。
+
+**第三轮结果：249/249 PASS，0 defect，0 contract-missing**（2 项 SKIP 为 768/844 侧栏 sheet 无底部把手契约，属预期）。横屏 844×390 键盘态可视高度仅 170px 时，当前字符与页脚 CTA 均 100% 在可视区。
+
+第四轮补充 D2 的 IME 整词/粘贴拒绝自动回归（`stage.ime_reject` / `stage.paste_reject`，CDP `Input.imeSetComposition` + `insertText` 与合成 paste 事件）；同时发现种子词跨轮次复用问题（错词回流对已存在词只累加 mistypes、不重置 SRS——产品口径正确），种子词加运行 ID 修复。
+
+**最终（第五轮）：261/261 PASS，0 defect，0 contract-missing**（2 项预期 SKIP）。结果与截图：`qa/mobile.json`、`qa/shots/mobile-*.png`（服务器隔离目录）；6 张视口代表截图与结果摘要存 `docs/evidence/v1.2/`。
+
+### 12.2.1 ECS 无浏览器门禁（v1.2 代码，Python 3.11.13）
+
+`test_core` **33/33**、`test_api` **20/20**（ECS 有回环，补齐本地受限沙箱缺口）、`qa/api_inproc.py` **66/66**、`tools/audit.py` **PASS**、esprima **21/21**、`py_compile` 与 `deploy_remote.sh` 语法通过。
+
+### 12.2.2 Lighthouse（移动端默认配置，Lighthouse 12.2.1 / Node 22.14.0 / Chromium 133）
+
+| 类别 | v1.1.0 基线 | v1.2 |
+|---|---|---|
+| Performance | 95 | **97** |
+| Accessibility | 100 | **100** |
+| Best Practices | 100 | **100** |
+| SEO | 100 | **100** |
+
+FCP 1.6s、**LCP 2466ms（<2.5s 达标）**、TBT 0ms、CLS 0.005、Speed Index 1.6s（21 条 modulepreload 压平模块瀑布后 LCP 由 2.7s 降至 2.47s）。原始报告在服务器 `qa/lighthouse-v12.json`，摘要 `docs/evidence/v1.2/lighthouse-v12-summary.json`。
+
+### 12.3 人工-only（D6，需真机）
+
+见 `qa/mobile.json` MANUAL_ONLY：真机软键盘/IME 反馈/TTS/系统分享（依赖 HTTPS）/旋转与后台切回/200% 动态字体/VoiceOver·TalkBack/真机 Lighthouse 与 fps。需所有者提供 iPhone 与 Android 真机配合（F2）。
+
+### 12.4 无浏览器门禁（2026-12-18）
+
+`test_core` 33/33、`qa/api_inproc.py` 66/66、`tools/audit.py` PASS、`node --check` 21/21、esprima 21/21；round-2 修复后 JS 语法与 py_compile 复验通过，ECS 全量门禁随矩阵重跑执行。

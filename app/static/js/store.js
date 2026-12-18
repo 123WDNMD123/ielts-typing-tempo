@@ -21,6 +21,29 @@ const reduceQuery = typeof window.matchMedia === "function"
   ? window.matchMedia("(prefers-reduced-motion: reduce)")
   : { matches: false, addEventListener: () => {} };
 
+/* v1.2 E2: follow the OS colour scheme until the user explicitly picks a
+   theme.  "Explicit" means the theme key was chosen by the user, not merely
+   persisted alongside other preferences; it is never written to storage or
+   synced to the server unless explicit, so other devices keep following too. */
+const darkQuery = typeof window.matchMedia === "function"
+  ? window.matchMedia("(prefers-color-scheme: dark)")
+  : { matches: false, addEventListener: () => {} };
+let themeExplicit = false;
+function systemTheme() { return darkQuery.matches ? "dark" : "light"; }
+function persistPrefs() {
+  const p = { ...state.prefs };
+  if (!themeExplicit) delete p.theme;
+  return p;
+}
+if (darkQuery.addEventListener) {
+  darkQuery.addEventListener("change", () => {
+    if (themeExplicit) return;
+    state.prefs.theme = systemTheme();
+    applyPrefs();
+    emit("prefs");
+  });
+}
+
 const listeners = new Set();
 
 export const state = {
@@ -39,7 +62,9 @@ export const state = {
 
 function loadLocalPrefs() {
   const stored = storageGet(PREFS_KEY, null);
-  return { ...DEFAULT_PREFS, ...(stored && typeof stored === "object" ? stored : {}) };
+  const has = stored && typeof stored === "object";
+  themeExplicit = Boolean(has && Object.prototype.hasOwnProperty.call(stored, "theme"));
+  return { ...DEFAULT_PREFS, theme: systemTheme(), ...(has ? stored : {}) };
 }
 
 export function subscribe(fn) {
@@ -125,17 +150,20 @@ function luminance(hex) {
 
 export function setPrefs(prefs, options) {
   const opts = options || {};
-  state.prefs = { ...DEFAULT_PREFS, ...(prefs || {}) };
+  const src = prefs || {};
+  if (!opts.keepThemeFlag) themeExplicit = Object.prototype.hasOwnProperty.call(src, "theme");
+  state.prefs = { ...DEFAULT_PREFS, theme: systemTheme(), ...src };
   applyPrefs();
-  if (!opts.silent) storageSet(PREFS_KEY, state.prefs);
+  if (!opts.silent) storageSet(PREFS_KEY, persistPrefs());
   emit("prefs");
 }
 
 export function updatePrefs(patch, options) {
   const opts = options || {};
+  if (Object.prototype.hasOwnProperty.call(patch, "theme")) themeExplicit = true;
   state.prefs = { ...state.prefs, ...patch };
   applyPrefs();
-  storageSet(PREFS_KEY, state.prefs);
+  storageSet(PREFS_KEY, persistPrefs());
   emit("prefs");
   if (!opts.localOnly) scheduleServerSave();
 }
@@ -145,16 +173,19 @@ function scheduleServerSave() {
   if (!state.user) return;
   clearTimeout(prefsTimer);
   prefsTimer = setTimeout(() => {
-    import("./api.js").then(({ savePrefs }) => savePrefs(state.prefs)).catch(() => {
+    import("./api.js").then(({ savePrefs }) => savePrefs(persistPrefs())).catch(() => {
       /* preferences also live locally; a failed sync is repaired next change/login */
     });
   }, 500);
 }
 
 export function loadLocalPrefsAgain() {
-  setPrefs(loadLocalPrefs(), { silent: true, localOnly: true });
+  setPrefs(loadLocalPrefs(), { silent: true, localOnly: true, keepThemeFlag: true });
 }
 
 export function resetLocalPrefs() {
-  setPrefs({ ...DEFAULT_PREFS }, { localOnly: true });
+  themeExplicit = false;
+  const p = { ...DEFAULT_PREFS };
+  delete p.theme;
+  setPrefs(p, { localOnly: true, keepThemeFlag: true });
 }

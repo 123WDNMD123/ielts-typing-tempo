@@ -1,5 +1,50 @@
 # 更新记录
 
+## v1.2.0 · 2026-12-18
+
+移动端适配版本（PLAN-v1.2-mobile，所有者已确认 D1–D4）。纯前端改动，无后端 API 与表结构变化；保持零第三方运行时依赖。
+
+**视口与安全区（A）**
+
+- viewport 增加 `interactive-widget=resizes-content`；令牌新增 `--sa-top/right/bottom/left`、`--vvh`、`--kb`、`--app-h`（`100svh` 基础 + `100dvh` 增强 + `100vh` 回退）。
+- `app.js` 监听 `visualViewport` resize/scroll，写 `--vvh/--kb` 与 `html[data-keyboard]`；舞台与底部浮层以 `var(--kb)` 让位软键盘；masthead/stage/dialog/sheet/toast/dock 四边安全区。
+
+**键盘、焦点与输入法（B；D2=保持单字符）**
+
+- 删除失焦 30ms 抢回：焦点离开舞台即暂停计时与采样，点击输入区或「继续输入」恢复；120ms 宽限避免舞台内按钮误判。
+- 新增「收起键盘」按钮（`[data-kb-close]`，仅键盘弹起时显示）；textarea 补 `lang=en` / `enterkeyhint=done` / `data-gramm=false`。
+- 整词上屏/自动纠错拒绝增加可见 Toast（原仅读屏播报）；触屏设备首次进入舞台给一次性英文键盘引导。
+
+**触控与断点（C；D1）**
+
+- dock 仅 ≤767px；768–900px 平板保留顶部栏目。触控目标全部 ≥44×44（btn--sm / streak-chip / mode-go / demo-accounts）。
+- 21 条 `:hover` 规则隔离进 `@media (hover:hover) and (pointer:fine)`；`touch-action:manipulation`；滚动区 `overscroll-behavior:contain`；320px 舞台头压缩；`.brand-sub` 级联修正；toast 避让 dock + 安全区。
+
+**浮层与系统集成（D；D3=无 HTTPS）**
+
+- Android 返回/历史回退只关最上层浮层或退出舞台（pushState/popstate；synthetic back 防双关；命令面板跳转用 replace 防竞态）。
+- 移动端背景滚动锁（position:fixed + scrollY 还原）；`#app` inert 引用计数（舞台/面板/对话框/sheet 可嵌套）。
+- 底部 sheet 改为抽屉：拖拽把手（`.sheet-grip`）下拉 >120px 或快甩 >0.5px/ms 关闭，scrim 保持可点；仅 transform 动画，动效关闭档即时落定。
+- WebAudio 首次触摸/按键解锁；分享保持 Canvas 下载（无 HTTPS 不做 `navigator.share`），补「若在新标签打开，请长按图片保存」提示。
+
+**性能、无障碍与深色（E）**
+
+- `index.html` 增加 21 条 `modulepreload`，压平 ES 模块发现瀑布（首屏 LCP 优化）。
+- 未显式选择主题时跟随 `prefers-color-scheme` 并实时监听；theme 仅在显式选择后持久化/同步；重置偏好回到跟随系统。
+- masthead/stage-head 固定高度改 `min-height`（200% 动态字体不裁切）。
+
+**QA 与工程化（F）**
+
+- 新增 `qa/mobile.py`：6 视口 × 全链路场景，溢出/触控/键盘/断点/sheet/安全区/axe/console 断言，区分 contract-missing 与 defect，标注 manual-only 项；输出 `qa/mobile.json` 与截图。
+- 新增 `.github/workflows/ci.yml`：test_core + test_api + api_inproc + audit + jscheck + node --check + py_compile（Python 3.11 / Node 20，无 pip）。
+- a11y/theme/mobile 的 axe 注入改为 CDP evaluate（适配 v1.1.1 CSP `script-src 'self'`；仍从本地文件加载，绝不走 HTTP）。
+
+**已知限制**
+
+- 无 HTTPS（无域名）：Secure Cookie / 系统分享 / 剪贴板仍受限；分享降级为下载 + 提示。
+- 真机（iOS Safari / Android Chrome）键盘、IME、TTS、旋转、200% 字体、读屏、Lighthouse/fps 为人工回归项（D6），见 `qa/mobile.json` manual-only 清单。
+- PWA/离线、IME 整词放行（需服务端会话证明）推迟 v1.3。
+
 ## v1.1.1 · 2026-12-11
 
 安全与运维加固版本，不新增功能。

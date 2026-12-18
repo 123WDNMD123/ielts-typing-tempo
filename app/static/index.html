@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="light" data-motion="full">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4efe4">
   <meta name="description" content="Tempo 雅思打字台 —— 用真实雅思语料练习打字，记录每一次进步。词汇、速度测试、分级课程、间隔重复复习都在同一张书桌上。">
@@ -10,6 +10,30 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
+  <!-- v1.2 E1: flatten the ES-module discovery waterfall.  Every module below
+       is a static import of the boot graph, so preloading all of them is safe
+       and removes serial round-trips from first paint. -->
+  <link rel="modulepreload" href="/js/app.js">
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/util.js">
+  <link rel="modulepreload" href="/js/typing.js">
+  <link rel="modulepreload" href="/js/audio.js">
+  <link rel="modulepreload" href="/js/content.js">
+  <link rel="modulepreload" href="/js/data.js">
+  <link rel="modulepreload" href="/js/store.js">
+  <link rel="modulepreload" href="/js/motion.js">
+  <link rel="modulepreload" href="/js/ui.js">
+  <link rel="modulepreload" href="/js/parts.js">
+  <link rel="modulepreload" href="/js/share.js">
+  <link rel="modulepreload" href="/js/views/auth.js">
+  <link rel="modulepreload" href="/js/views/settings.js">
+  <link rel="modulepreload" href="/js/views/today.js">
+  <link rel="modulepreload" href="/js/views/practice.js">
+  <link rel="modulepreload" href="/js/views/library.js">
+  <link rel="modulepreload" href="/js/views/review.js">
+  <link rel="modulepreload" href="/js/views/stats.js">
+  <link rel="modulepreload" href="/js/views/classroom.js">
+  <link rel="modulepreload" href="/js/views/session.js">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>

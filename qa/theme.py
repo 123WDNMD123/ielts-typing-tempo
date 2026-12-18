@@ -43,7 +43,8 @@ def main():
         page.screenshot(path=str(SHOTS / "24-dark-stats.png"))
         if not AXE.is_file():
             raise SystemExit("缺少 qa/axe.min.js（本地 axe-core，不入库）；不再通过 HTTP /qa 目录加载")
-        page.add_script_tag(path=str(AXE))
+        # v1.1.1 CSP blocks inline <script>; inject local axe via CDP evaluate.
+        page.evaluate(AXE.read_text(encoding="utf-8"))
         violations = page.evaluate("""async () => (await axe.run(document,{resultTypes:['violations']})).violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.slice(0,3).map(n=>n.target)}))""")
         serious = [v for v in violations if v["impact"] in ("serious", "critical")]
         rec("theme.dark", state["theme"] == "dark" and state["bg"] != "rgb(244, 239, 228)" and not serious,

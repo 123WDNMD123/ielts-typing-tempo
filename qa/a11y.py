@@ -28,7 +28,9 @@ def api_login(ctx):
 def scan(page, name, errors):
     if not AXE.is_file():
         raise SystemExit("缺少 qa/axe.min.js（本地 axe-core，不入库）；不再通过 HTTP /qa 目录加载")
-    page.add_script_tag(path=str(AXE))
+    # v1.1.1 CSP (script-src 'self') blocks inline <script> injection; evaluate
+    # the local axe source via CDP instead — still never loaded over HTTP /qa.
+    page.evaluate(AXE.read_text(encoding="utf-8"))
     data = page.evaluate("""async () => {
       const out = await axe.run(document, {resultTypes: ['violations']});
       return out.violations.map(v => ({

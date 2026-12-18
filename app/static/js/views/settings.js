@@ -170,7 +170,7 @@ export function openSettings(options) {
       try {
         await api.changePassword(oldPwd.value, newPwd.value);
         toast("密码已修改，请重新登录", "ok");
-        sheet.close();
+        sheet.close(true);
         document.dispatchEvent(new CustomEvent("tempo:logout"));
       } catch (err) {
         toast(err.message, "err");
@@ -180,7 +180,7 @@ export function openSettings(options) {
     });
     const logoutBtn = el("button", { class: "btn btn--danger", type: "button" }, icon("logout"), "退出登录");
     logoutBtn.addEventListener("click", () => {
-      sheet.close();
+      sheet.close(true);
       document.dispatchEvent(new CustomEvent("tempo:logout"));
     });
     groups.push(el("div", { class: "settings-group" },

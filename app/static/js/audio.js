@@ -121,6 +121,19 @@ class AudioEngine {
 
 export const audio = new AudioEngine();
 
+/* v1.2 D: unlock WebAudio on the first touch/key gesture.  iOS only allows
+   creating/resuming an AudioContext inside a user gesture; unlocking early
+   avoids a silent first keystroke. */
+if (typeof window !== "undefined") {
+  const unlock = () => {
+    audio.ensure();
+    window.removeEventListener("pointerdown", unlock, true);
+    window.removeEventListener("keydown", unlock, true);
+  };
+  window.addEventListener("pointerdown", unlock, true);
+  window.addEventListener("keydown", unlock, true);
+}
+
 export function speak(text) {
   if (!text || typeof window.speechSynthesis === "undefined") return false;
   try {

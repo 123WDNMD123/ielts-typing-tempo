@@ -25,6 +25,91 @@ function dropLayer(node) {
   if (index >= 0) openLayers.splice(index, 1);
 }
 
+/* v1.2 D: Android back closes the topmost layer instead of leaving the route.
+   Each open layer pushes a same-URL history entry; popstate closes layers down
+   to the entry's depth.  UI-driven closes consume their entry with
+   history.back(), marked synthetic so popstate does not double-close. */
+const backLayers = [];
+let pendingSyntheticBacks = 0;
+
+export function pushBackLayer(close) {
+  const entry = { close };
+  backLayers.push(entry);
+  history.pushState({ tempoBack: backLayers.length }, "");
+  return (replace) => {
+    const index = backLayers.indexOf(entry);
+    if (index < 0) return; // already closed via hardware back
+    backLayers.splice(index, 1);
+    if (index === backLayers.length) {
+      if (replace) {
+        // Caller navigates immediately (palette run): rewrite this entry in
+        // place instead of an async back() that could race the navigation.
+        history.replaceState({ tempoBack: backLayers.length }, "");
+      } else {
+        pendingSyntheticBacks += 1;
+        history.back();
+      }
+    } else {
+      // Rare non-top close: keep the current entry's depth consistent.
+      history.replaceState({ tempoBack: backLayers.length }, "");
+    }
+  };
+}
+
+window.addEventListener("popstate", (event) => {
+  if (pendingSyntheticBacks > 0) { pendingSyntheticBacks -= 1; return; }
+  const target = (event.state && event.state.tempoBack) || 0;
+  while (backLayers.length > target) {
+    const entry = backLayers.pop();
+    entry.close();
+  }
+});
+
+/* Background scroll lock for mobile overlays: position:fixed + scrollY restore
+   (iOS rubber-band ignores overflow:hidden).  Desktop keeps natural scroll. */
+let scrollLocks = 0;
+let lockedScrollY = 0;
+function lockScroll() {
+  scrollLocks += 1;
+  if (scrollLocks > 1) return;
+  if (!window.matchMedia("(max-width: 900px)").matches) return;
+  lockedScrollY = window.scrollY;
+  const b = document.body;
+  b.style.position = "fixed";
+  b.style.top = "-" + lockedScrollY + "px";
+  b.style.left = "0";
+  b.style.right = "0";
+  b.style.width = "100%";
+}
+function unlockScroll() {
+  if (scrollLocks === 0) return;
+  scrollLocks -= 1;
+  if (scrollLocks > 0) return;
+  const b = document.body;
+  if (b.style.position !== "fixed") return;
+  b.style.position = "";
+  b.style.top = "";
+  b.style.left = "";
+  b.style.right = "";
+  b.style.width = "";
+  window.scrollTo(0, lockedScrollY);
+}
+
+/* Reference-counted app inert: stage, palette and dialogs/sheets can nest. */
+let inertLocks = 0;
+export function lockAppInert() {
+  inertLocks += 1;
+  const app = document.getElementById("app");
+  if (app) app.inert = true;
+}
+export function unlockAppInert() {
+  inertLocks = Math.max(0, inertLocks - 1);
+  if (inertLocks === 0) {
+    const app = document.getElementById("app");
+    if (app) app.inert = false;
+  }
+}
+
 export function toast(message, kind, options) {
   const opts = options || {};
   const host = toastRoot();
@@ -111,10 +196,13 @@ export function showDialog(options) {
   openLayers.push(dialog);
 
   let closed = false;
-  const close = () => {
+  const close = (replace) => {
     if (closed) return;
     closed = true;
     dropLayer(dialog);
+    unregisterBack(replace);
+    unlockScroll();
+    unlockAppInert();
     removeTrap();
     dialog.classList.remove("open");
     scrim.classList.remove("open");
@@ -126,6 +214,9 @@ export function showDialog(options) {
     if (opts.onClose) opts.onClose();
   };
   const removeTrap = trap(dialog, close);
+  lockScroll();
+  lockAppInert();
+  const unregisterBack = pushBackLayer(close);
   head.querySelector(".dialog-close").addEventListener("click", close);
   scrim.addEventListener("click", close);
   requestAnimationFrame(() => {
@@ -164,6 +255,43 @@ export function showSheet(options) {
   openLayers.push(sheet);
   const isMobile = window.matchMedia("(max-width: 620px)").matches;
 
+  /* v1.2 D: bottom-sheet drag handle — pull down past 120px or flick faster
+     than 0.5px/ms to close; otherwise snap back.  Transform-only, so it stays
+     on the compositor; motion "off" lands instantly via the 1ms override. */
+  if (isMobile) {
+    const grip = el("div", { class: "sheet-grip", "aria-hidden": "true" }, el("i"));
+    sheet.insertBefore(grip, head);
+    let startY = 0;
+    let startTime = 0;
+    let dy = 0;
+    let active = false;
+    const finishDrag = (commit) => {
+      if (!active) return;
+      active = false;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      if (commit) close();
+    };
+    grip.addEventListener("pointerdown", (event) => {
+      active = true;
+      dy = 0;
+      startY = event.clientY;
+      startTime = performance.now();
+      sheet.style.transition = "none";
+      try { grip.setPointerCapture(event.pointerId); } catch (err) { /* older browsers */ }
+    });
+    grip.addEventListener("pointermove", (event) => {
+      if (!active) return;
+      dy = Math.max(0, event.clientY - startY);
+      sheet.style.transform = "translateY(" + dy + "px)";
+    });
+    grip.addEventListener("pointerup", () => {
+      const dt = Math.max(1, performance.now() - startTime);
+      finishDrag(dy > 120 || dy / dt > 0.5);
+    });
+    grip.addEventListener("pointercancel", () => finishDrag(false));
+  }
+
   let closed = false;
   let flightShell = null;
   let contentFade = null;
@@ -182,10 +310,13 @@ export function showSheet(options) {
     if (previous && previous.focus) previous.focus();
   };
 
-  const close = () => {
+  const close = (replace) => {
     if (closed) return;
     closed = true;
     dropLayer(sheet);
+    unregisterBack(replace);
+    unlockScroll();
+    unlockAppInert();
     removeTrap();
     if (opts.onClose) opts.onClose();
     if (flightShell) {
@@ -220,6 +351,9 @@ export function showSheet(options) {
     anim.finished.catch(() => {}).then(cleanup);
   };
   const removeTrap = trap(sheet, close);
+  lockScroll();
+  lockAppInert();
+  const unregisterBack = pushBackLayer(close);
   head.querySelector(".icon-btn").addEventListener("click", close);
   scrim.addEventListener("click", close);
 

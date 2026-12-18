@@ -152,7 +152,7 @@ function openVocabulary(ctx) {
     foot: startBtn,
   });
   startBtn.addEventListener("click", () => {
-    dialog.close();
+    dialog.close(true);
     guard(ctx, { kind: "daily", topicKey, size });
   });
 }
@@ -178,7 +178,7 @@ function openSpeed(ctx) {
     foot: startBtn,
   });
   startBtn.addEventListener("click", () => {
-    dialog.close();
+    dialog.close(true);
     guard(ctx, { kind: "speed", duration, source });
   });
 }
@@ -240,7 +240,7 @@ function openCourse(ctx) {
   startBtn.addEventListener("click", () => {
     const batch = content.courseBatches(level).find((b) => b.id === selectedId);
     if (!batch) return;
-    dialog.close();
+    dialog.close(true);
     guard(ctx, { kind: "course", batch });
   });
 }

@@ -189,7 +189,10 @@ export function openShare(info) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
-      toast("分享卡已下载", "ok");
+      /* v1.2 D3 (no HTTPS): system share is unavailable in an insecure
+         context; keep the download path and tell iOS users how to save when
+         the browser opens the image in a new tab instead. */
+      toast("分享卡已下载；若在新标签打开，请长按图片保存", "ok");
     }, "image/png");
   });
   const copy = el("button", { class: "btn", type: "button" }, icon("copy"), "复制文字");

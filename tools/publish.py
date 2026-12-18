@@ -86,7 +86,10 @@ def iter_files():
             continue
         if rel in SKIP_FILES:
             continue
-        if rel.startswith(".") and rel not in (".gitignore",):
+        if rel.startswith("docs/HANDOVER-"):
+            # 内部交接文档含运维信息（服务器路径/账号/凭据位置），不入公开仓库
+            continue
+        if rel.startswith(".") and rel not in (".gitignore",) and not rel.startswith(".github/"):
             continue
         yield rel, path
 

@@ -181,7 +181,7 @@ function openBatch(batch, ctx) {
     foot: startBtn,
   });
   startBtn.addEventListener("click", () => {
-    dialog.close();
+    dialog.close(true);
     start({ kind: "course", batch }, ctx);
   });
 }
