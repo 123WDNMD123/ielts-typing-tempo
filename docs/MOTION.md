@@ -63,6 +63,8 @@ CSS 组件只消费 `--t-tap / --t-micro / --t-base / --t-macro / --stagger`，�
 | `motion.enterStagger(root)` | 给 `[data-stagger]` 组标记入场 |
 | `motion.transitionView(out, in, dir)` | 房间切换：旧页 0.72D 淡出上移，新页 D 淡入上浮；代际号可打断 |
 | `motion.flyTo(fromRect, toRect, duration)` | 独立飞行壳做非等比几何插值 |
+| `motion.morph(from, toEl, options)` | v1.3 共享元素变形：壳从源元素/矩形飞到目标元素矩形（复用 flyTo 几何），壳不装文字，目标落定后淡入；options={duration,onLand}；代际可打断 |
+| `motion.cancelMorph()` | v1.3 取消当前 morph：钉住终值、清除壳（舞台关闭/Esc 打断时调用） |
 | `motion.revealText(root)` | 将 `[data-reveal-text]` 拆成词/短语遮罩，向上揭示；关闭档不拆分 |
 | `motion.countNumbers(root)` / `countTo` | 数字从 0 计数到终值；单一 rAF；屏幕阅读器保留 `sr-only` 终值 |
 | `motion.bindMagnets(root)` | `[data-magnet]` 精确指针磁吸，最大 4px；触屏/关闭档跳过 |
@@ -90,6 +92,14 @@ CSS 组件只消费 `--t-tap / --t-micro / --t-base / --t-macro / --stagger`，�
 | 标题 | 房间标题按 `Intl.Segmenter` 词/短语拆分遮罩，480ms 向上揭示，28ms 错峰 | 480ms + stagger |
 | 台灯 | 今日句卡片的暖光跟随指针；仅一个光斑移动 `translate3d`，淡入淡出只动 opacity | pointer |
 | Toast | 底部 8px 上浮 + 淡出 | D |
+| 房间→舞台 morph（v1.3） | 素材馆卡片矩形→type-area 矩形飞行壳（首帧/落定误差≤2px）；壳不装文字；kicker/HUD/foot 落定后 0/80/140ms 错峰淡入；关闭档跳过 | 420ms |
+| 结算数字长出（v1.3） | result-wpm scale(0.9)→1 + opacity，配合计数 | 460ms |
+| 落墨（v1.3） | 刚输入字符 scale(0.96→1)+opacity，CSS keyframe，节流 12/s | 70ms |
+| 错误微颤（v1.3） | 当前字符 translateX(±2px)，WAAPI，关闭档只染色 | 80ms |
+| 印章（v1.3，仅最佳） | result-badge scale(1.25→1)+box-shadow 扩散 | 220ms |
+| 节奏呼吸线（v1.3） | scaleX 呼吸（周期=真实平均按键间隔）+opacity（方差映射），单一 rAF | 实时 |
+| 墨线跟随（v1.3） | 共享 .room-ink FLIP translateX+scaleX 在栏目间滑动，4px 过冲（cubic-bezier），关闭档瞬移 | 260ms |
+| 返回落印（v1.3） | 已练行 status-dot scale(0.6→1)+opacity | 220ms |
 
 所有几何飞行只作用于 `.flight` 壳（`position: fixed`，仅背景、边框、圆角），真实面板只做 opacity 淡入，因此文字永不被拉伸。
 

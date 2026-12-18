@@ -21,6 +21,9 @@ class MotionEngine {
     this.mobile = false;
     this.ready = false;
     this._viewAnims = [];
+    this._morphGen = 0;
+    this._morphShell = null;
+    this._morphAnim = null;
   }
 
   init(level) {
@@ -72,6 +75,7 @@ class MotionEngine {
       this.settleViews();
       this.finishCounters();
       this.finishTextReveals();
+      this.cancelMorph();
     }
   }
 
@@ -220,6 +224,68 @@ class MotionEngine {
       /* cancelled by a close or a newer transition */
     }
     if (shell.isConnected) shell.remove();
+  }
+
+  /* v1.3 shared-element morph: a paper shell grows from a source rect (an
+     element or a plain DOMRect) into a target element's rect.  The shell carries
+     only colour/border — never text — so glyphs are never stretched.  The real
+     target stays hidden until the shell lands, then fades in.  Interruptible by
+     generation; cancelMorph() pins the end state and removes the shell.  The off
+     level skips all geometry.  Reuses the flyTo geometry algorithm. */
+  morph(from, toEl, options) {
+    const opts = options || {};
+    if (!this.on || !from || !toEl) return Promise.resolve();
+    const fromRect = from.getBoundingClientRect ? from.getBoundingClientRect() : from;
+    const toRect = toEl.getBoundingClientRect();
+    if (!fromRect || fromRect.width < 2 || fromRect.height < 2 || toRect.width < 2) {
+      return Promise.resolve();
+    }
+    this.cancelMorph();
+    const gen = ++this._morphGen;
+    const shell = document.createElement("div");
+    shell.className = "flight flight--morph";
+    shell.setAttribute("aria-hidden", "true");
+    shell.inert = true;
+    shell.style.left = fromRect.left + "px";
+    shell.style.top = fromRect.top + "px";
+    shell.style.width = fromRect.width + "px";
+    shell.style.height = fromRect.height + "px";
+    document.body.appendChild(shell);
+    this._morphShell = shell;
+    toEl.style.opacity = "0";
+    const sx = toRect.width / Math.max(1, fromRect.width);
+    const sy = toRect.height / Math.max(1, fromRect.height);
+    const tx = toRect.left - fromRect.left;
+    const ty = toRect.top - fromRect.top;
+    const end = `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`;
+    const anim = shell.animate(
+      [
+        { transform: "translate(0, 0) scale(1, 1)", opacity: 1, offset: 0 },
+        { transform: end, opacity: 1, offset: 0.72 },
+        { transform: end, opacity: 0, offset: 1 },
+      ],
+      { duration: this.ms(opts.duration || this.base.macro), easing: this.easeOut, fill: "forwards" }
+    );
+    this._morphAnim = anim;
+    return anim.finished.catch(() => {}).then(() => {
+      if (shell.isConnected) shell.remove();
+      if (this._morphShell === shell) this._morphShell = null;
+      if (this._morphAnim === anim) this._morphAnim = null;
+      toEl.style.removeProperty("opacity");
+      if (gen === this._morphGen && opts.onLand) opts.onLand();
+    });
+  }
+
+  cancelMorph() {
+    this._morphGen += 1;
+    if (this._morphAnim) {
+      try { this._morphAnim.cancel(); } catch (err) { /* settled */ }
+      this._morphAnim = null;
+    }
+    if (this._morphShell) {
+      if (this._morphShell.isConnected) this._morphShell.remove();
+      this._morphShell = null;
+    }
   }
 
   /* ---------------------------------------------------------------- text */

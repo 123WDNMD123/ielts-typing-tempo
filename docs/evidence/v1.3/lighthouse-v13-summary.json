@@ -1,0 +1,32 @@
+{
+ "lighthouseVersion": "12.2.1",
+ "fetchTime": "2026-12-18T09:28:37.977Z",
+ "categories": {
+  "performance": 97,
+  "accessibility": 100,
+  "best-practices": 100,
+  "seo": 100
+ },
+ "metrics": {
+  "first-contentful-paint": {
+   "displayValue": "1.6\u00a0s",
+   "numericValue": 1571.1515
+  },
+  "largest-contentful-paint": {
+   "displayValue": "2.6\u00a0s",
+   "numericValue": 2576.1515
+  },
+  "total-blocking-time": {
+   "displayValue": "0\u00a0ms",
+   "numericValue": 0
+  },
+  "cumulative-layout-shift": {
+   "displayValue": "0.005",
+   "numericValue": 0.004990189405739308
+  },
+  "speed-index": {
+   "displayValue": "1.6\u00a0s",
+   "numericValue": 1571.1515
+  }
+ }
+}

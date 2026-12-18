@@ -1,0 +1,3966 @@
+{
+ "meta": {
+  "plan": "docs/PLAN-v1.2-mobile.md §3F/§5/§6",
+  "base": "http://127.0.0.1:8203",
+  "chromium": "/usr/bin/chromium-browser",
+  "matrix": [
+   {
+    "label": "320x568",
+    "width": 320,
+    "height": 568,
+    "dpr": 2,
+    "orientation": "portrait"
+   },
+   {
+    "label": "360x740",
+    "width": 360,
+    "height": 740,
+    "dpr": 3,
+    "orientation": "portrait"
+   },
+   {
+    "label": "390x844",
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "orientation": "portrait"
+   },
+   {
+    "label": "414x896",
+    "width": 414,
+    "height": 896,
+    "dpr": 2,
+    "orientation": "portrait"
+   },
+   {
+    "label": "768x1024",
+    "width": 768,
+    "height": 1024,
+    "dpr": 2,
+    "orientation": "portrait"
+   },
+   {
+    "label": "844x390",
+    "width": 844,
+    "height": 390,
+    "dpr": 3,
+    "orientation": "landscape"
+   }
+  ],
+  "contracts": {
+   "keyboard": [
+    "html[data-keyboard]",
+    "--kb",
+    "--vvh",
+    "[data-kb-close]",
+    ".stage padding-bottom:var(--kb)"
+   ],
+   "safe-area": [
+    "--sa-top",
+    "--sa-right",
+    "--sa-bottom",
+    "--sa-left",
+    "masthead/stage-head/dialog-foot/sheet-foot/toast padding"
+   ],
+   "sheet": [
+    ".sheet-grip",
+    "history.pushState on open + popstate closes top layer",
+    "body scroll lock + scrollY restore"
+   ],
+   "breakpoints": [
+    "nav#dock visible <=767",
+    ".rooms hidden <=767",
+    ".rooms visible + no dock 768-900"
+   ]
+  },
+  "hitAreaRule": ">=44x44 (0.5px tolerance); spacing compensation expands an undersized rect toward midpoints of gaps to adjacent clickables, capped at 44x44",
+  "keyboardSimulation": "viewport height compression (Android resizes-content); real soft keyboards are manual-only (D6)",
+  "safeAreaSimulation": "CDP Emulation.setSafeAreaInsetsOverride when available; otherwise --sa-* CSS-var fallback (consumption only)"
+ },
+ "results": [
+  {
+   "case": "320x568.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "320x568.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "320x568.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 320,
+    "dock": "grid",
+    "rooms": "none",
+    "masthead": "flex",
+    "rule": "<=767: dock visible, rooms hidden"
+   }
+  },
+  {
+   "case": "320x568.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "320x568.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "320x568.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "320x568.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "320x568.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "320x568.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 9,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "320x568.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "320x568.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 14,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "320x568.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "320x568.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "320x568.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "320x568.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "329px",
+    "vvHeight": 329,
+    "innerHeight": 329,
+    "stagePadBottom": 34,
+    "stageBodyPadBottom": 18,
+    "active": {
+     "top": 122,
+     "bottom": 169,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 233,
+     "bottom": 277,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 239,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "320x568.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 122,
+     "bottom": 169,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 233,
+     "bottom": 277,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 329,
+    "kbSim": 239
+   }
+  },
+  {
+   "case": "320x568.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "320x568.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "educate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "educate"
+   }
+  },
+  {
+   "case": "320x568.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "educate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "educate"
+   }
+  },
+  {
+   "case": "320x568.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "320x568.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.2",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "320x568.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 4,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "320x568.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 2
+   }
+  },
+  {
+   "case": "320x568.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "320x568.sheet.grip",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "grip": true
+   }
+  },
+  {
+   "case": "320x568.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "320x568.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 320,
+    "clientWidth": 320,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "320x568.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "320x568.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -77.421875,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -77.421875,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "320x568.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 160,
+     "y": 28
+    }
+   }
+  },
+  {
+   "case": "320x568.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -77.421875,
+    "y0": 240,
+    "anchor0": -77.421875
+   }
+  },
+  {
+   "case": "320x568.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "320x568.sheet.drag_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "dragPx": 144,
+    "closed": true
+   }
+  },
+  {
+   "case": "320x568.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "320x568.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 47,
+     "right": 0,
+     "bottom": 34,
+     "left": 0
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 52,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 48,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "320x568.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "360x740.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "360x740.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "360x740.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 360,
+    "dock": "grid",
+    "rooms": "none",
+    "masthead": "flex",
+    "rule": "<=767: dock visible, rooms hidden"
+   }
+  },
+  {
+   "case": "360x740.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "360x740.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "360x740.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "360x740.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "360x740.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "360x740.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 9,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "360x740.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "360x740.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 14,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "360x740.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "360x740.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "360x740.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "360x740.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "429px",
+    "vvHeight": 429,
+    "innerHeight": 429,
+    "stagePadBottom": 34,
+    "stageBodyPadBottom": 18,
+    "active": {
+     "top": 111,
+     "bottom": 158,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 241,
+     "bottom": 285,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 311,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "360x740.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 111,
+     "bottom": 158,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 241,
+     "bottom": 285,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 429,
+    "kbSim": 311
+   }
+  },
+  {
+   "case": "360x740.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "360x740.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "subject",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "subject"
+   }
+  },
+  {
+   "case": "360x740.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "subject",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "subject"
+   }
+  },
+  {
+   "case": "360x740.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "360x740.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.7",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "360x740.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "360x740.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "360x740.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "360x740.sheet.grip",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "grip": true
+   }
+  },
+  {
+   "case": "360x740.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "360x740.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "360x740.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 12,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "360x740.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -77.421875,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -77.421875,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "360x740.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 180,
+     "y": 28
+    }
+   }
+  },
+  {
+   "case": "360x740.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -77.421875,
+    "y0": 240,
+    "anchor0": -77.421875
+   }
+  },
+  {
+   "case": "360x740.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "360x740.sheet.drag_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "dragPx": 144,
+    "closed": true
+   }
+  },
+  {
+   "case": "360x740.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "360x740.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 47,
+     "right": 0,
+     "bottom": 34,
+     "left": 0
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 52,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 48,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "360x740.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "390x844.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "390x844.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "390x844.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 390,
+    "dock": "grid",
+    "rooms": "none",
+    "masthead": "flex",
+    "rule": "<=767: dock visible, rooms hidden"
+   }
+  },
+  {
+   "case": "390x844.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "390x844.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "390x844.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "390x844.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "390x844.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "390x844.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 13,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "390x844.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "390x844.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 14,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "390x844.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "390x844.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "390x844.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "390x844.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "490px",
+    "vvHeight": 490,
+    "innerHeight": 490,
+    "stagePadBottom": 34,
+    "stageBodyPadBottom": 19.6,
+    "active": {
+     "top": 160,
+     "bottom": 207,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 289,
+     "bottom": 333,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 354,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "390x844.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 160,
+     "bottom": 207,
+     "left": 33,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 289,
+     "bottom": 333,
+     "left": 16,
+     "right": 92,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 490,
+    "kbSim": 354
+   }
+  },
+  {
+   "case": "390x844.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "390x844.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "evaluate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "evaluate"
+   }
+  },
+  {
+   "case": "390x844.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "evaluate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "evaluate"
+   }
+  },
+  {
+   "case": "390x844.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "390x844.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.3",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "390x844.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "390x844.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "390x844.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "390x844.sheet.grip",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "grip": true
+   }
+  },
+  {
+   "case": "390x844.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "390x844.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "390x844.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 15,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "390x844.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -77.421875,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -77.421875,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "390x844.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 195,
+     "y": 28
+    }
+   }
+  },
+  {
+   "case": "390x844.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -77.421875,
+    "y0": 240,
+    "anchor0": -77.421875
+   }
+  },
+  {
+   "case": "390x844.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "390x844.sheet.drag_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "dragPx": 144,
+    "closed": true
+   }
+  },
+  {
+   "case": "390x844.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "390x844.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 47,
+     "right": 0,
+     "bottom": 34,
+     "left": 0
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 52,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 48,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "390x844.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "414x896.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "414x896.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "414x896.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 414,
+    "dock": "grid",
+    "rooms": "none",
+    "masthead": "flex",
+    "rule": "<=767: dock visible, rooms hidden"
+   }
+  },
+  {
+   "case": "414x896.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "414x896.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "414x896.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "414x896.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "414x896.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "414x896.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 13,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "414x896.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "414x896.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 14,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "414x896.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "414x896.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "414x896.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "414x896.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "520px",
+    "vvHeight": 520,
+    "innerHeight": 520,
+    "stagePadBottom": 34,
+    "stageBodyPadBottom": 20.8,
+    "active": {
+     "top": 122,
+     "bottom": 169,
+     "left": 34,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 225,
+     "bottom": 269,
+     "left": 321,
+     "right": 397,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 376,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "414x896.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 122,
+     "bottom": 169,
+     "left": 34,
+     "right": 57,
+     "h": 47
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 225,
+     "bottom": 269,
+     "left": 321,
+     "right": 397,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 520,
+    "kbSim": 376
+   }
+  },
+  {
+   "case": "414x896.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "414x896.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "degree",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "degree"
+   }
+  },
+  {
+   "case": "414x896.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "degree",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "degree"
+   }
+  },
+  {
+   "case": "414x896.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "414x896.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.5",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "414x896.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 7,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "414x896.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "414x896.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "414x896.sheet.grip",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "grip": true
+   }
+  },
+  {
+   "case": "414x896.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "414x896.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 414,
+    "clientWidth": 414,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "414x896.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 15,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "414x896.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -77.421875,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -77.421875,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "414x896.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 207,
+     "y": 28
+    }
+   }
+  },
+  {
+   "case": "414x896.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -77.421875,
+    "y0": 240,
+    "anchor0": -77.421875
+   }
+  },
+  {
+   "case": "414x896.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "414x896.sheet.drag_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "dragPx": 144,
+    "closed": true
+   }
+  },
+  {
+   "case": "414x896.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "414x896.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 47,
+     "right": 0,
+     "bottom": 34,
+     "left": 0
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 52,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 48,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingLeft",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingRight",
+      "value": 8,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dock",
+      "side": "paddingBottom",
+      "value": 40,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 118,
+      "need": 99,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "414x896.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "768x1024.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "768x1024.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 17,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 768,
+    "dock": "none",
+    "rooms": "flex",
+    "masthead": "flex",
+    "rule": "768-900: masthead rooms visible, no dock"
+   }
+  },
+  {
+   "case": "768x1024.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "768x1024.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "768x1024.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "768x1024.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "768x1024.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "768x1024.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 18,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "768x1024.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 14,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "768x1024.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "768x1024.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 8,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "594px",
+    "vvHeight": 594,
+    "innerHeight": 594,
+    "stagePadBottom": 34,
+    "stageBodyPadBottom": 23.76,
+    "active": {
+     "top": 122,
+     "bottom": 190,
+     "left": 48,
+     "right": 81,
+     "h": 68
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 246,
+     "bottom": 290,
+     "left": 571,
+     "right": 647,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 430,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "768x1024.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 122,
+     "bottom": 190,
+     "left": 48,
+     "right": 81,
+     "h": 68
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 246,
+     "bottom": 290,
+     "left": 571,
+     "right": 647,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 594,
+    "kbSim": 430
+   }
+  },
+  {
+   "case": "768x1024.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "768x1024.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "educate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "educate"
+   }
+  },
+  {
+   "case": "768x1024.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "educate",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "educate"
+   }
+  },
+  {
+   "case": "768x1024.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "768x1024.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.3",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "768x1024.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 8,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "768x1024.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "768x1024.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "768x1024.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 19,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "768x1024.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -60.703125,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -60.703125,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "768x1024.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 164,
+     "y": 512
+    }
+   }
+  },
+  {
+   "case": "768x1024.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -60.703125,
+    "y0": 240,
+    "anchor0": -60.703125
+   }
+  },
+  {
+   "case": "768x1024.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "768x1024.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "768x1024.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 47,
+     "right": 0,
+     "bottom": 34,
+     "left": 0
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 58,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 54,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 58,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 58,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 47,
+      "need": 47,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 48,
+      "need": 34,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 58,
+      "need": 34,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "768x1024.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "844x390.boot",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "bootGone": true,
+    "loginVisible": true,
+    "err": false,
+    "title": "Tempo · 今日"
+   }
+  },
+  {
+   "case": "844x390.boot.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.boot.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.breakpoints",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "width": 844,
+    "dock": "none",
+    "rooms": "flex",
+    "masthead": "flex",
+    "rule": "768-900: masthead rooms visible, no dock"
+   }
+  },
+  {
+   "case": "844x390.auth.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "844x390.auth.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.auth.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 5,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 1
+   }
+  },
+  {
+   "case": "844x390.login",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "user": "student01"
+   }
+  },
+  {
+   "case": "844x390.today",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "heading": "下午好，林小满。",
+    "err": false,
+    "avatar": true
+   }
+  },
+  {
+   "case": "844x390.today.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "844x390.today.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.today.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 10,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.dialog.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "844x390.dialog.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.dialog.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 13,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.stage.no_zoom",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scale": 1,
+    "fontSize": 16,
+    "active": "TEXTAREA"
+   }
+  },
+  {
+   "case": "844x390.stage.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "844x390.stage.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.stage.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 6,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.stage.keyboard.contract",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "hasAttr": true,
+    "dataKeyboard": "open",
+    "kb": "0px",
+    "vvh": "170px",
+    "vvHeight": 170,
+    "innerHeight": 170,
+    "stagePadBottom": 21,
+    "stageBodyPadBottom": 18,
+    "active": {
+     "top": 6,
+     "bottom": 80,
+     "left": 95,
+     "right": 131,
+     "h": 74
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 87,
+     "bottom": 131,
+     "left": 600,
+     "right": 676,
+     "h": 44
+    },
+    "ctaVisible": true,
+    "ctaLabel": "键位",
+    "closeBtn": true,
+    "closeVisible": true,
+    "kbSim": 220,
+    "contractMissing": false
+   }
+  },
+  {
+   "case": "844x390.stage.keyboard.visible",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": {
+     "top": 6,
+     "bottom": 80,
+     "left": 95,
+     "right": 131,
+     "h": 74
+    },
+    "activeVisible": true,
+    "cta": {
+     "top": 87,
+     "bottom": 131,
+     "left": 600,
+     "right": 676,
+     "h": 44
+    },
+    "ctaLabel": "键位",
+    "ctaVisible": true,
+    "vvHeight": 170,
+    "kbSim": 220
+   }
+  },
+  {
+   "case": "844x390.stage.keyboard.close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "active": "BODY",
+    "attr": "closed",
+    "kb": "0px",
+    "restoredAttr": "closed"
+   }
+  },
+  {
+   "case": "844x390.stage.ime_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "skill",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "skill"
+   }
+  },
+  {
+   "case": "844x390.stage.paste_reject",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "word": "skill",
+    "toast": "练习文本为英文：建议使用英文键盘逐字输入|移动端请逐字输入，或关闭键盘自动纠错|移动端请逐字输入，或关闭键盘自动纠错",
+    "inputVal": "",
+    "before": "skill"
+   }
+  },
+  {
+   "case": "844x390.stage.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "stageOpen": false,
+    "confirmOpen": false,
+    "hash": "#/practice",
+    "hashBefore": "#/practice",
+    "marker": "#/practice",
+    "pushed": true
+   }
+  },
+  {
+   "case": "844x390.result",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "wpm": "46.2",
+    "status": "已保存到我的成绩",
+    "typed": 10
+   }
+  },
+  {
+   "case": "844x390.result.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.result.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 4,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.review.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.review.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 3,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.review",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "flipped": true,
+    "graded": 1
+   }
+  },
+  {
+   "case": "844x390.sheet.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "844x390.sheet.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 844,
+    "clientWidth": 844,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "844x390.sheet.hits",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "checked": 12,
+    "failCount": 0,
+    "fails": [],
+    "compensated": 0
+   }
+  },
+  {
+   "case": "844x390.sheet.scroll_lock",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "anchorTop": -104.671875,
+    "scrollY": 0,
+    "bodyPosition": "fixed",
+    "bodyOverflow": "hidden auto",
+    "htmlOverflow": "visible",
+    "anchorBefore": -104.671875,
+    "mechanism": true
+   }
+  },
+  {
+   "case": "844x390.sheet.scrim_close",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "closed": true,
+    "point": {
+     "x": 202,
+     "y": 195
+    }
+   }
+  },
+  {
+   "case": "844x390.sheet.scroll_restore",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "y": 240,
+    "anchorTop": -104.671875,
+    "y0": 240,
+    "anchor0": -104.671875
+   }
+  },
+  {
+   "case": "844x390.sheet.android_back",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "sheetOpen": false,
+    "hash": "#/review",
+    "hashBefore": "#/review",
+    "marker": "#/review",
+    "roomIntact": true,
+    "pushed": true,
+    "histBefore": 7,
+    "histAfter": 8
+   }
+  },
+  {
+   "case": "844x390.palette",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "items": 10,
+    "closedViaScrim": true,
+    "closed": true
+   }
+  },
+  {
+   "case": "844x390.safearea",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "simulation": "css-var-fallback",
+    "insets": {
+     "top": 0,
+     "right": 44,
+     "bottom": 21,
+     "left": 44
+    },
+    "missingVars": [],
+    "surfaces": [
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 0,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingLeft",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingRight",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 45,
+      "need": 21,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 0,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "dialog-foot",
+      "side": "paddingBottom",
+      "value": 41,
+      "need": 21,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingLeft",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingRight",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 45,
+      "need": 21,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 0,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "stage-head",
+      "side": "paddingTop",
+      "value": 0,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingLeft",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingRight",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 45,
+      "need": 21,
+      "ok": true
+     },
+     {
+      "surface": "masthead",
+      "side": "paddingTop",
+      "value": 0,
+      "need": 0,
+      "ok": true
+     },
+     {
+      "surface": "sheet-foot",
+      "side": "paddingBottom",
+      "value": 35,
+      "need": 21,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingLeft",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "masthead|main",
+      "side": "paddingRight",
+      "value": 44,
+      "need": 44,
+      "ok": true
+     },
+     {
+      "surface": "toast-root",
+      "side": "bottom",
+      "value": 45,
+      "need": 21,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "844x390.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "dark.theme",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "theme": "dark",
+    "bg": "rgb(22, 23, 27)",
+    "colorScheme": "dark"
+   }
+  },
+  {
+   "case": "dark.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "dark.axe",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "serious": [],
+    "all": []
+   }
+  },
+  {
+   "case": "dark.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "case": "reduced.motion",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "level": "off",
+    "entering": 0,
+    "layers": 1,
+    "anims": 0,
+    "bootLevel": "off"
+   }
+  },
+  {
+   "case": "reduced.overflow",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": 0
+   }
+  },
+  {
+   "case": "reduced.console",
+   "ok": true,
+   "status": "pass",
+   "detail": {
+    "errors": []
+   }
+  }
+ ],
+ "failed": [],
+ "contract_missing": [],
+ "defects": [],
+ "skipped": [
+  {
+   "case": "768x1024.sheet.grip",
+   "reason": "side-panel sheet (768-900), bottom-sheet grip contract not applicable"
+  },
+  {
+   "case": "844x390.sheet.grip",
+   "reason": "side-panel sheet (768-900), bottom-sheet grip contract not applicable"
+  }
+ ],
+ "manual_only": [
+  "真机软键盘弹起/收起（iOS Safari 覆盖式键盘、Android Chrome resizes-content）下 caret/输入区/CTA 可见性",
+  "真机 IME 整词上屏/自动纠错的可见反馈与英文键盘引导（D2 决策）",
+  "真机 TTS 语音可用性与首次触摸解锁 AudioContext",
+  "系统分享面板 navigator.share（依赖 HTTPS，D3）与下载降级提示",
+  "真机旋转、后台切回、地址栏伸缩（svh/dvh 回退）",
+  "系统级 200% 动态字体下无裁切/无不可达控件",
+  "VoiceOver / TalkBack 读屏完成 登录→练一句→结算",
+  "真机 Lighthouse（Performance>=90、LCP<2.5s、CLS<0.1）与舞台 >=55fps、无 >100ms 长任务"
+ ],
+ "summary": {
+  "pass": 261,
+  "total": 261
+ }
+}

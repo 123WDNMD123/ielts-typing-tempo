@@ -176,10 +176,10 @@ function buildRouter() {
     }
   });
   document.addEventListener("tempo:login", () => {
-    data.refreshAll().then(() => {
-      renderMasthead();
-      renderRoute({ animate: false, scroll: false, force: true });
-    });
+    data.hydrateCache();
+    renderMasthead();
+    renderRoute({ animate: false, scroll: false, force: true });
+    data.refreshAll().catch(() => {});
   });
   document.addEventListener("tempo:logout", doLogout);
   document.addEventListener("tempo:refresh", () => {
@@ -204,6 +204,7 @@ async function doLogout() {
   } catch (error) {
     /* the local session is cleared anyway */
   }
+  data.clearCache();
   setUser(null);
   loadLocalPrefsAgain();
   motion.setLevel(effectiveMotion());
@@ -227,11 +228,13 @@ function mastheadRooms() {
       "aria-current": currentRoute === key ? "page" : null,
       on: { click: () => navigate("#/" + key) },
     }, route.label);
+    attachPrefetch(btn, key);
     if (key === "review" && state.reviewState && state.reviewState.due > 0) {
       btn.appendChild(el("span", { class: "tab-dot", "aria-label": "有到期复习" }));
     }
     nav.appendChild(btn);
   }
+  nav.appendChild(el("i", { class: "room-ink", "aria-hidden": "true" }));
   return nav;
 }
 
@@ -278,6 +281,38 @@ function renderMasthead() {
     }, "登录"));
   }
   host.append(brand, rooms, tools);
+  requestAnimationFrame(positionRoomInk);
+}
+
+/* v1.3: one shared ink underline sliding between room tabs (FLIP).  The masthead
+   rebuilds on every render, so the previous position is remembered and the fresh
+   bar animates from it; transform-only, 260ms with a slight 4px overshoot via the
+   easing curve (no JS spring).  Off level snaps instantly. */
+let inkPrev = null;
+function positionRoomInk() {
+  const nav = document.querySelector(".rooms");
+  if (!nav) return;
+  const ink = nav.querySelector(".room-ink");
+  if (!ink) return;
+  const active = nav.querySelector('.room-tab[aria-current="page"]');
+  if (!active) {
+    ink.style.setProperty("--ink-w", "0");
+    inkPrev = null;
+    return;
+  }
+  const x = active.offsetLeft;
+  const w = active.offsetWidth;
+  ink.style.setProperty("--ink-x", x + "px");
+  ink.style.setProperty("--ink-w", String(w));
+  const target = `translateX(${x}px) scaleX(${w})`;
+  if (motion.on && inkPrev && (inkPrev.x !== x || inkPrev.w !== w)) {
+    const a = ink.animate(
+      [{ transform: `translateX(${inkPrev.x}px) scaleX(${inkPrev.w})` }, { transform: target }],
+      { duration: motion.ms(260), easing: "cubic-bezier(0.34, 1.4, 0.64, 1)", fill: "both" }
+    );
+    a.finished.catch(() => {}).then(() => { try { a.cancel(); } catch (err) { /* settled */ } });
+  }
+  inkPrev = { x, w };
 }
 
 function renderDock() {
@@ -293,6 +328,7 @@ function renderDock() {
       "aria-label": route.title,
       on: { click: () => navigate("#/" + key) },
     }, icon(ROOM_ICONS[key]), el("span", { text: route.label }));
+    attachPrefetch(btn, key);
     if (key === "review" && state.reviewState && state.reviewState.due > 0) {
       btn.appendChild(el("span", { class: "tab-dot", "aria-label": "有到期复习" }));
     }
@@ -338,15 +374,27 @@ async function renderRoute(options) {
       navigate,
       refresh: () => renderRoute({ animate: false, scroll: false, force: true }),
     };
+    /* v1.3 local-first: render from the per-user cache immediately; only show a
+       skeleton when this room's data has never been fetched.  The render path
+       itself never touches the network (prefetch warms it on hover/pointerdown),
+       so navigating to a warm room fires zero requests. */
+    const names = data.routeDataNames(route);
+    const ready = !state.user || names.every((n) => data.getCached(n) !== null);
     let view;
-    try {
-      view = viewInfo.render(ctx);
-    } catch (error) {
-      console.error(error);
-      view = el("div", { class: "room" },
-        el("div", { class: "error-box", text: "页面渲染失败：" + (error.message || error) }),
-        el("button", { class: "btn mt-4", type: "button", text: "重试", on: { click: () => renderRoute({ animate: false, force: true }) } }));
+    const t0 = performance.now();
+    if (state.user && !ready) {
+      view = buildSkeleton(route);
+    } else {
+      try {
+        view = viewInfo.render(ctx);
+      } catch (error) {
+        console.error(error);
+        view = el("div", { class: "room" },
+          el("div", { class: "error-box", text: "页面渲染失败：" + (error.message || error) }),
+          el("button", { class: "btn mt-4", type: "button", text: "重试", on: { click: () => renderRoute({ animate: false, force: true }) } }));
+      }
     }
+    window.__tempoMetrics = { route, renderFromCache: ready, renderMs: performance.now() - t0 };
     const layer = el("div", { class: "view-layer" }, view);
     const layers = Array.from(main.querySelectorAll(".view-layer"));
     for (let i = 0; i < layers.length - 1; i += 1) layers[i].remove();
@@ -364,6 +412,39 @@ async function renderRoute(options) {
     renderMasthead();
     renderDock();
     focusRouteLanding(view, route !== previousRoute || hadFocus);
+    if (state.user) {
+      const sig = roomSignature(route);
+      /* Skeleton state forces a fetch; warm state uses the 10s dedupe so a
+         hover-then-click navigation adds no request.  Any refresh patches the
+         SAME view-layer in place (never a second layer) and only when the data
+         actually changed, keeping layout shift near zero. */
+      data.prefetch(route, !ready).then(() => {
+        if (currentRoute !== route || !layer.isConnected) return;
+        const nowReady = names.every((n) => data.getCached(n) !== null);
+        if (!ready) {
+          let real;
+          if (!nowReady) {
+            real = el("div", { class: "room" },
+              el("div", { class: "error-box", text: "加载失败，请检查网络后重试。" }),
+              el("button", { class: "btn mt-4", type: "button", text: "重试", on: { click: () => renderRoute({ animate: false, force: true }) } }));
+          } else {
+            try { real = viewInfo.render(ctx); } catch (error) { return; }
+          }
+          layer.replaceChildren(real);
+          motion.enterStagger(real);
+          enhanceView(real);
+          renderMasthead();
+          renderDock();
+          window.__tempoMetrics = { route, renderFromCache: nowReady, renderMs: 0 };
+        } else if (roomSignature(route) !== sig) {
+          let real;
+          try { real = viewInfo.render(ctx); } catch (error) { return; }
+          layer.replaceChildren(real);
+          motion.enterStagger(real);
+          enhanceView(real);
+        }
+      });
+    }
   } finally {
     rendering = false;
   }
@@ -389,6 +470,44 @@ function enhanceView(view) {
   motion.countNumbers(view);
   motion.bindMagnets(view);
   motion.bindLamps(view);
+}
+
+/* v1.3: a room's data signature — used to decide whether a background refresh
+   changed anything worth patching (avoids needless repaints / layout shift). */
+function roomSignature(route) {
+  return data.routeDataNames(route).map((n) => JSON.stringify(data.getCached(n))).join("|");
+}
+
+/* v1.3: prefetch a room on intent.  Fine pointer: 150ms after pointerenter
+   (cancelled on leave).  Touch: immediately on pointerdown, so data is already
+   in flight before the finger lifts.  data.prefetch dedupes per route for 10s. */
+function attachPrefetch(btn, route) {
+  let timer = 0;
+  if (window.matchMedia("(pointer: fine)").matches) {
+    btn.addEventListener("pointerenter", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => data.prefetch(route), 150);
+    });
+    btn.addEventListener("pointerleave", () => clearTimeout(timer));
+  }
+  btn.addEventListener("pointerdown", () => data.prefetch(route));
+}
+
+/* v1.3: per-room skeleton placeholders.  Paper-toned bars pulsing opacity only;
+   static under the off level.  Widths match the room so scrollWidth is stable
+   across the skeleton -> content swap. */
+function buildSkeleton(route) {
+  const room = el("div", { class: "room", "aria-busy": "true" });
+  room.appendChild(el("div", { class: "skeleton skeleton--title" }));
+  room.appendChild(el("div", { class: "skeleton skeleton--lede" }));
+  const grid = el("div", { class: "skeleton-grid" + (route === "stats" ? " skeleton-grid--quad" : "") });
+  const cards = route === "stats" ? 4 : route === "today" ? 3 : 2;
+  for (let i = 0; i < cards; i += 1) {
+    grid.appendChild(el("div", { class: "skeleton skeleton--card" }));
+  }
+  room.appendChild(grid);
+  room.appendChild(el("div", { class: "skeleton skeleton--panel" }));
+  return room;
 }
 
 /* ------------------------------------------------------------ palette */

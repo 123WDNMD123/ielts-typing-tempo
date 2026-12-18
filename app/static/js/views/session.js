@@ -123,8 +123,10 @@ function buildModel(config) {
   throw new Error("unknown session kind: " + kind);
 }
 
-export function openSession(config) {
+export function openSession(config, opts) {
   return new Promise((resolve) => {
+    const sessionOpts = opts || {};
+    const returnScrollY = window.scrollY;
     const model = buildModel(config);
     const engine = new TypingEngine({
       mode: model.engine.mode,
@@ -141,6 +143,7 @@ export function openSession(config) {
         if (ok) audio.key();
         else audio.error();
       },
+      onCharState: (info) => { pendingInk = info; },
       onFinish: (stats) => handleFinish(stats),
     });
 
@@ -165,6 +168,11 @@ export function openSession(config) {
     let composing = false;
     let blockedNoticeAt = 0;
     const resultCleanups = [];
+    /* v1.3 ink feedback + rhythm line state */
+    let pendingInk = null;
+    let inkTimes = [];
+    let keyTimes = [];
+    let rhythmLine = null;
 
     const stage = el("section", { class: "stage", role: "dialog", "aria-modal": "true", "aria-label": model.title });
     const progress = el("i", { style: { transform: "scaleX(0)" } });
@@ -234,7 +242,8 @@ export function openSession(config) {
       hintText, el("span", { class: "spacer" }), nextKey, kbdBtn, skipBtn);
     const exitFocus = el("button", { class: "btn btn--sm stage-focus-exit", type: "button" }, icon("x"), "退出专注 · Esc");
     typeArea.appendChild(pauseVeil);
-    panel.append(kicker, typeArea, cardHost, curve);
+    rhythmLine = el("div", { class: "rhythm-line", "aria-hidden": "true" });
+    panel.append(kicker, typeArea, rhythmLine, cardHost, curve);
     const body = el("main", { class: "stage-body" }, panel, foot);
     stage.append(head, body, exitFocus);
     document.body.appendChild(stage);
@@ -245,6 +254,34 @@ export function openSession(config) {
     /* v1.2 D: Android back exits the stage through the same guarded path as
        the close button (mid-practice asks for confirmation). */
     const unregisterBack = pushBackLayer(requestClose);
+
+    /* v1.3 shared-element entrance: the typing surface grows from the source
+       card rect (passed by the library row); kicker / HUD / foot fade in
+       staggered (0 / 80 / 140ms) once the shell lands.  Off level skips it. */
+    if (sessionOpts.fromRect && motion.on) {
+      const chrome = [kicker, head, foot];
+      chrome.forEach((n) => { n.style.opacity = "0"; });
+      requestAnimationFrame(() => {
+        if (closed) return;
+        motion.morph(sessionOpts.fromRect, typeArea, {
+          duration: 420,
+          onLand: () => {
+            chrome.forEach((n, i) => {
+              const delay = [0, 80, 140][i] || 0;
+              const a = n.animate([{ opacity: 0 }, { opacity: 1 }],
+                { duration: motion.ms(160), delay: motion.ms(delay), easing: motion.easeOut, fill: "both" });
+              a.finished.catch(() => {}).then(() => {
+                n.style.removeProperty("opacity");
+                try { a.cancel(); } catch (err) { /* settled */ }
+              });
+            });
+          },
+        });
+      });
+    }
+
+    /* v1.3 rhythm breathing line runs on the single motion rAF ticker. */
+    if (motion.on) startRhythm();
 
     if (model.engine.mode === "words") {
       typeView.appendChild(wordView);
@@ -529,17 +566,72 @@ export function openSession(config) {
     function flashError() {
       const ch = engine.targetChar;
       if (!ch) return;
-      if (model.engine.mode === "words") {
-        const active = wordView.querySelector(".char.active");
-        if (active) {
-          active.classList.add("err");
-          clearTimeout(errorTimer);
-          errorTimer = setTimeout(() => active.classList.remove("err"), 220);
+      const target = model.engine.mode === "words" ? wordView.querySelector(".char.active") : activeSpan;
+      if (!target) return;
+      target.classList.add("err");
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => target.classList.remove("err"), 220);
+      /* v1.3 error micro-shake: <=3 frames of horizontal translateX(+-2px),
+         synced with audio.error(); off level keeps the colour only. */
+      if (motion.on) {
+        const shake = target.animate(
+          [{ transform: "translateX(0)" }, { transform: "translateX(-2px)" }, { transform: "translateX(2px)" }, { transform: "translateX(0)" }],
+          { duration: 80, easing: "ease-in-out" }
+        );
+        shake.finished.catch(() => {}).then(() => { try { shake.cancel(); } catch (err) { /* settled */ } });
+      }
+    }
+
+    /* v1.3 ink drop: settle the single character just typed (CSS .is-inked,
+       70ms scale 0.96 -> 1 + opacity).  Throttled to 12/s; over the limit the
+       character simply stays at its painted terminal state.  At most one
+       .is-inked exists at any instant. */
+    function applyInk(info) {
+      if (!info || !info.ok || !motion.on) return;
+      const now = performance.now();
+      inkTimes = inkTimes.filter((t) => now - t < 1000);
+      if (inkTimes.length >= 12) return;
+      inkTimes.push(now);
+      const span = model.engine.mode === "words"
+        ? (wordView.querySelector(".focus-word") || {}).children?.[info.index]
+        : textView.childNodes[info.index];
+      if (!span || !span.classList) return;
+      const prev = stage.querySelector(".is-inked");
+      if (prev && prev !== span) prev.classList.remove("is-inked");
+      span.classList.add("is-inked");
+      span.addEventListener("animationend", () => span.classList.remove("is-inked"), { once: true });
+    }
+
+    /* v1.3 rhythm breathing line: opacity from the stability (variance) of the
+       last 8 key intervals, scaleX breathing at the user's real average interval.
+       Runs on motion's single rAF; fades out when not running; hidden page stops
+       the ticker automatically. */
+    function startRhythm() {
+      motion.startLoop("rhythm", () => {
+        if (closed || resultState || !rhythmLine) return;
+        if (engine.state !== "running" || keyTimes.length < 2) {
+          rhythmLine.style.opacity = "0";
+          rhythmLine.style.transform = "scaleX(0)";
+          return;
         }
-      } else if (activeSpan) {
-        activeSpan.classList.add("err");
-        clearTimeout(errorTimer);
-        errorTimer = setTimeout(() => activeSpan.classList.remove("err"), 220);
+        const intervals = [];
+        for (let i = 1; i < keyTimes.length; i += 1) intervals.push(keyTimes[i] - keyTimes[i - 1]);
+        const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+        const variance = intervals.reduce((a, b) => a + (b - avg) * (b - avg), 0) / intervals.length;
+        const cv = avg > 0 ? Math.sqrt(variance) / avg : 1;
+        const opacity = Math.max(0.15, Math.min(0.45, 0.45 - cv * 0.3));
+        const phase = avg > 0 ? ((performance.now() - keyTimes[keyTimes.length - 1]) % avg) / avg : 0;
+        const scale = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI);
+        rhythmLine.style.opacity = opacity.toFixed(3);
+        rhythmLine.style.transform = "scaleX(" + scale.toFixed(3) + ")";
+      });
+    }
+
+    function stopRhythm() {
+      motion.stopLoop("rhythm");
+      if (rhythmLine) {
+        rhythmLine.style.opacity = "0";
+        rhythmLine.style.transform = "scaleX(0)";
       }
     }
 
@@ -615,6 +707,10 @@ export function openSession(config) {
       } else if (res === "correct") {
         renderWord();
       }
+      applyInk(pendingInk);
+      pendingInk = null;
+      keyTimes.push(performance.now());
+      if (keyTimes.length > 8) keyTimes.shift();
       refreshHud();
       if (engine.finished) handleFinishInternal();
     }
@@ -885,6 +981,7 @@ export function openSession(config) {
       if (finishedStats) return;
       finishedStats = stats;
       motion.stopLoop("session");
+      stopRhythm();
       document.removeEventListener("keydown", onDocKeydown, true);
       if (focusActive) setFocus(false);
       setFocusButtonState(true);
@@ -946,7 +1043,23 @@ export function openSession(config) {
         const wpmEl = stage.querySelector(".result-wpm");
         if (wpmEl) wpmEl.classList.add("record-flash");
         const badge = stage.querySelector("[data-best-badge]");
-        if (badge) badge.style.display = "";
+        if (badge) {
+          badge.style.display = "";
+          /* v1.3 stamp ceremony (best only): scale 1.25 -> 1 + a brief 220ms
+             box-shadow bloom.  Non-best results keep the plain entrance. */
+          if (motion.on) {
+            const stamp = badge.animate(
+              [{ transform: "scale(1.25)", boxShadow: "0 0 0 0 rgba(191, 74, 43, 0.35)" },
+               { transform: "scale(1)", boxShadow: "0 0 0 8px rgba(191, 74, 43, 0)" }],
+              { duration: 220, easing: motion.easeOut, fill: "both" }
+            );
+            stamp.finished.catch(() => {}).then(() => {
+              badge.style.removeProperty("transform");
+              badge.style.removeProperty("box-shadow");
+              try { stamp.cancel(); } catch (err) { /* settled */ }
+            });
+          }
+        }
       }
     }
 
@@ -1002,6 +1115,22 @@ export function openSession(config) {
 
       panel.replaceChildren(result);
       motion.countNumbers(result);
+      /* v1.3: the WPM figure "grows out" of the typing surface — scale 0.9 -> 1
+         with opacity, alongside the existing count-up (sr-only final unchanged). */
+      if (motion.on) {
+        const wpmEl = result.querySelector(".result-wpm");
+        if (wpmEl) {
+          const grow = wpmEl.animate(
+            [{ opacity: 0, transform: "scale(0.9)" }, { opacity: 1, transform: "scale(1)" }],
+            { duration: motion.ms(460), easing: motion.easeOut, fill: "both" }
+          );
+          grow.finished.catch(() => {}).then(() => {
+            wpmEl.style.removeProperty("opacity");
+            wpmEl.style.removeProperty("transform");
+            try { grow.cancel(); } catch (err) { /* settled */ }
+          });
+        }
+      }
       result.setAttribute("tabindex", "-1");
       body.scrollTop = 0;
       panel.scrollIntoView({ block: "start" });
@@ -1160,8 +1289,10 @@ export function openSession(config) {
     function finishClose(saved, replaceHistory) {
       if (closed) return;
       closed = true;
+      motion.cancelMorph();
       cleanupResult();
       motion.stopLoop("session");
+      stopRhythm();
       document.removeEventListener("keydown", onDocKeydown, true);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("tempo:modal-open", onModalOpen);
@@ -1179,6 +1310,9 @@ export function openSession(config) {
       if (appRoot) appRoot.removeAttribute("aria-hidden");
       refreshKeyErrors().catch(() => {});
       if (config.onClose) config.onClose(saved);
+      /* v1.3 return continuity: land back at the exact scroll position the user
+         left the room at (the room re-rendered via onClose just above). */
+      window.scrollTo(0, returnScrollY);
       resolve({ saved, result: resultState });
     }
 

@@ -262,3 +262,48 @@ FCP 1.6s、**LCP 2466ms（<2.5s 达标）**、TBT 0ms、CLS 0.005、Speed Index 
 ### 12.4 无浏览器门禁（2026-12-18）
 
 `test_core` 33/33、`qa/api_inproc.py` 66/66、`tools/audit.py` PASS、`node --check` 21/21、esprima 21/21；round-2 修复后 JS 语法与 py_compile 复验通过，ECS 全量门禁随矩阵重跑执行。
+
+## 13. v1.3 纸墨丝滑版回归（2026-12-18，隔离目录 `/root/tempo-v13-qa`，:8203）
+
+基线 v1.2.0 + v1.3 四个更新点；生产 `/root/tempo` 与 :8200 未触碰。四个更新点以互不重叠文件束并行实现（子代理在本环境不稳定中断，均由主代理完成），主代理独占共享文件 app.css 并统一在 ECS 测试。
+
+### 13.1 契约 A–R（TDD 先写后实现，全部通过）
+
+| 更新点 | 契约 | 套件 | 结果 |
+|---|---|---|---|
+| 一 本地优先 | A 缓存渲染<16ms / B 预取后切换 0 请求 / C 刷新 CLS<0.005 单层 / D 骨架零偏移 | flow.py | **15/15**（A 实测 0.5–3.5ms；B 0 请求；C CLS 0；D seen≥1 归零 scrollWidth 不变） |
+| 二 共享 morph | E 首帧/落定≤2px / F 壳无文字 / G 打断 300ms 清零 / H 关闭档<50ms / I 返回 scrollY±2px+已完成 | motion.py | **14/14**（E 误差 0；G flight 0；H 47.6ms；I 240=240 done） |
+| 三 落墨印章 | J is-inked 10–20 并发≤1 / K 微颤<100ms / L 最佳 scale 非最佳 0 / M 节奏 opacity/隐藏停 / N reduced 0 | effects_audit.py | **14/14**（J 20/max1；K 80ms；L hasScale/0；M raf0；N charAnims0） |
+| 四 材质深色 | O 浅/深 contrast 0 / P 深色边框透明度低+blur×1.3 / Q 墨线单节点几何≤1px / R 纸纹仅交互卡片 | theme.py + a11y.py | theme **4/4**、a11y **13/13** |
+
+### 13.2 既有套件与 v1.2 无回归
+
+smoke **12/12**、share **3/3**、settings_audit **6/6**；mobile 矩阵 **261/261**（0 defect、0 contract-missing，2 预期 SKIP）——v1.2 移动端零回归。
+
+### 13.3 无浏览器门禁
+
+`node --check` 全部 JS 通过、`tools/audit.py` PASS、`py_compile qa/*.py tools/*.py` 通过。test_core 33 / test_api 20 / api_inproc 66 沿用 v1.2 门禁（后端零改动）。
+
+### 13.4 Lighthouse（移动端，Lighthouse 12.2.1 / Node 22.14.0 / Chromium 133）
+
+| 类别 | v1.2 | v1.3 |
+|---|---|---|
+| Performance | 97 | **97** |
+| Accessibility | 100 | **100** |
+| Best Practices | 100 | **100** |
+| SEO | 100 | **100** |
+
+FCP 1.57s、LCP 2576ms、TBT 0ms、CLS 0.005、SI 1.57s。LCP 较 v1.2（2466ms）微升 110ms，源于纸纹 SVG 背景解码；性能分仍 97（≥90 达标）。原始报告服务器 `qa/lighthouse-v13.json`。
+
+### 13.5 修复记录（均为 QA 时序/状态问题，非产品缺陷）
+
+- motion.py type_words 兼容课程 `cards:false`（无词卡，自动 advances）。
+- effects M 暂停按钮在半专注模式下 chrome 隐藏 → 先 Esc 退出专注再操作；退出改用关闭按钮。
+- effects hidden 断言需等一帧再读 `motion.raf`（visibilitychange 后 pending 帧尚未触发）。
+- effects 印章采样改为等 badge 显示即读（220ms 动画窗口）。
+- effects count_up 自包含：无记录时先种一条（v13_effects 会清空记录）。
+- 登录限流（10 次/600s）由连续套件触发 → 重启隔离实例清零内存窗口。
+
+### 13.6 人工-only（沿用 D6）
+
+真机键盘/IME/TTS/旋转/200% 字体/读屏/真机 Lighthouse 与 fps 仍待所有者设备配合。

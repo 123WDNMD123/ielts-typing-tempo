@@ -47,6 +47,70 @@ def type_word(page, word):
     page.wait_for_selector(".word-card", timeout=8000)
 
 
+def local_first(page, ctx):
+    """v1.3 contracts A–D: local-first cache render, prefetch, no-shift refresh,
+    skeleton swap.  Runs logged-in at 1440x900 with a warm cache."""
+    # A. second entry to any room renders from cache in <16ms
+    a_detail = {}
+    a_ok = True
+    for label in ("今日", "训练", "回想", "手记"):
+        page.click(".rooms button:has-text('%s')" % label)
+        page.wait_for_timeout(420)
+        page.click(".rooms button:has-text('%s')" % label)
+        page.wait_for_timeout(320)
+        m = page.evaluate("() => window.__tempoMetrics || {}")
+        a_detail[label] = m
+        if not (m.get("renderFromCache") is True and m.get("renderMs", 999) < 16):
+            a_ok = False
+    rec("local.cache_render", a_ok, a_detail)
+
+    # B. prefetch on hover, then switch -> zero new API requests at navigation
+    page.click(".rooms button:has-text('今日')")
+    page.wait_for_timeout(320)
+    page.hover(".rooms button:has-text('手记')")
+    page.wait_for_timeout(320)  # prefetch fires 150ms after pointerenter
+    reqs = []
+    handler = lambda r: reqs.append(r.url) if "/api/" in r.url else None
+    page.on("request", handler)
+    page.click(".rooms button:has-text('手记')")
+    page.wait_for_timeout(750)
+    page.remove_listener("request", handler)
+    rec("local.prefetch_zero_req", len(reqs) == 0, {"requests": reqs[:6]})
+
+    # C. cache render -> background refresh keeps one view-layer, CLS < 0.005
+    page.evaluate("""() => {
+      window.__cls = 0;
+      if (window.__clsObs) { try { window.__clsObs.disconnect(); } catch (e) {} }
+      window.__clsObs = new PerformanceObserver(list => {
+        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+      });
+      try { window.__clsObs.observe({type: 'layout-shift', buffered: false}); } catch (e) {}
+    }""")
+    page.evaluate("() => import('/js/data.js').then(m => m.prefetch('stats', true))")
+    page.wait_for_timeout(850)
+    c = page.evaluate("() => ({cls: window.__cls, layers: document.querySelectorAll('.view-layer').length})")
+    rec("local.refresh_no_shift", c["layers"] == 1 and c["cls"] < 0.005, c)
+
+    # D. skeleton -> content: skeleton nodes gone, scrollWidth stable.  Navigate
+    # via hash (not a click, whose pointerdown would prefetch and warm the cache
+    # before render); a MutationObserver records that a skeleton frame appeared.
+    page.evaluate("""() => {
+      window.__skSeen = 0;
+      if (window.__skObs) { try { window.__skObs.disconnect(); } catch (e) {} }
+      window.__skObs = new MutationObserver(() => {
+        if (document.querySelector('.skeleton')) window.__skSeen += 1;
+      });
+      window.__skObs.observe(document.body, {childList: true, subtree: true});
+    }""")
+    page.evaluate("() => import('/js/data.js').then(m => m.clearCache())")
+    sw_before = page.evaluate("() => document.documentElement.scrollWidth")
+    page.evaluate("() => { location.hash = '#/today'; }")
+    page.wait_for_timeout(1000)
+    after = page.evaluate("() => ({skeleton: document.querySelectorAll('.skeleton').length, sw: document.documentElement.scrollWidth, seen: window.__skSeen})")
+    rec("local.skeleton_swap", after["seen"] >= 1 and after["skeleton"] == 0 and after["sw"] == sw_before,
+        {"swBefore": sw_before, "after": after})
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -119,6 +183,9 @@ def main():
         })""")
         rec("stats.after_reload", stats["rows"] >= 1, stats)
         page.screenshot(path=str(SHOTS / "13-stats.png"))
+
+        # ---------------- v1.3 local-first contracts A–D
+        local_first(page, ctx)
 
         # ---------------- speed test starts on first key
         goto_room(page, "训练")

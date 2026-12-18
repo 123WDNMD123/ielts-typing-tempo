@@ -2,6 +2,7 @@
 """v1.1.0 visual-effects regression: text masks, count-up, magnets, paper lamp,
 plus reduced-motion / off degradation.  Run against an isolated QA instance."""
 import json
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -11,6 +12,7 @@ from _isolation import base_url, credentials, shots_dir
 BASE = base_url()
 SHOTS = shots_dir()
 USERNAME, PASSWORD = credentials("student")
+ALLOW_DESTRUCTIVE = os.environ.get("TEMPO_ALLOW_DESTRUCTIVE") == "1"
 results = []
 
 
@@ -39,6 +41,155 @@ def read_summary(page):
                   hidden: b.getAttribute('aria-hidden')}))""")
 
 
+def enter_vocab(page):
+    page.click(".rooms button:has-text('训练')")
+    page.wait_for_timeout(450)
+    page.click(".mode-row:first-child")
+    page.wait_for_selector(".dialog.open")
+    page.click(".dialog .btn--primary")
+    page.wait_for_selector(".stage .type-input", timeout=10000)
+    page.wait_for_timeout(300)
+
+
+def v13_effects(page, ctx, b):
+    """v1.3 contracts J–N: ink drop, error shake, best stamp, rhythm line."""
+    # ---- J + K + M on a fresh stage
+    enter_vocab(page)
+    page.evaluate("""() => {
+      window.__inkCount = 0; window.__inkMax = 0;
+      if (window.__inkObs) try { window.__inkObs.disconnect(); } catch (e) {}
+      window.__inkObs = new MutationObserver(muts => {
+        for (const m of muts) {
+          if (m.target.classList && m.target.classList.contains('is-inked')) {
+            window.__inkCount += 1;
+            window.__inkMax = Math.max(window.__inkMax, document.querySelectorAll('.is-inked').length);
+          }
+        }
+      });
+      window.__inkObs.observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class']});
+    }""")
+    typed = 0
+    while typed < 20:
+        word = page.evaluate("() => (document.querySelector('.focus-word') || {}).textContent || ''")
+        if not word or word == "完成":
+            break
+        for ch in word:
+            if typed >= 20:
+                break
+            page.keyboard.press(ch)
+            typed += 1
+            page.wait_for_timeout(120)
+        if typed < 20:
+            page.keyboard.press("Space")
+            page.wait_for_timeout(160)
+    rhythm_typing = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.rhythm-line')).opacity)")
+    ink = page.evaluate("() => ({count: window.__inkCount, max: window.__inkMax})")
+    rec("effects.ink", 10 <= ink["count"] <= 20 and ink["max"] <= 1, {"typed": typed, **ink})
+
+    # K. one wrong key -> translateX shake <100ms on the current char
+    target = page.evaluate("() => (document.querySelector('.focus-word .char.active') || {}).textContent || 'a'")
+    wrong = "z" if target != "z" else "q"
+    page.keyboard.press(wrong)
+    page.wait_for_timeout(30)
+    shake = page.evaluate("""() => {
+      const el = document.querySelector('.focus-word .char.active');
+      if (!el) return null;
+      return el.getAnimations().map(a => ({dur: a.effect.getTiming().duration,
+        kf: a.effect.getKeyframes().map(k => k.transform || '').join('|')}));
+    }""")
+    k_ok = bool(shake) and any(a["dur"] < 100 and "translateX" in a["kf"] for a in shake)
+    rec("effects.error_shake", k_ok, {"shake": shake})
+
+    # M. rhythm opacity >0.1 while typing; paused 1s -> 0; hidden stops the ticker
+    page.keyboard.press("Escape")  # exit half-focus so chrome controls are reachable
+    page.wait_for_timeout(250)
+    page.click('.stage-tools .label-btn[aria-label="暂停计时"]')
+    page.wait_for_timeout(1100)
+    rhythm_paused = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.rhythm-line')).opacity)")
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_timeout(150)
+    hidden = page.evaluate("() => import('/js/motion.js').then(m => ({hidden: m.default.hidden, raf: m.default.raf}))")
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => false});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    rec("effects.rhythm", rhythm_typing > 0.1 and rhythm_paused == 0 and hidden["hidden"] and hidden["raf"] == 0,
+        {"typing": rhythm_typing, "paused": rhythm_paused, "hidden": hidden})
+    page.click('.stage [aria-label="结束练习并返回"]')
+    page.wait_for_timeout(300)
+    if page.locator(".dialog .btn--danger").count():
+        page.click(".dialog .btn--danger")
+    page.wait_for_timeout(400)
+
+    # ---- L. best stamp scale anim; non-best badge has no animation
+    if ALLOW_DESTRUCTIVE:
+        ctx.request.delete(BASE + "/api/records")
+    enter_vocab(page)
+    for _ in range(30):
+        word = page.evaluate("() => (document.querySelector('.focus-word') || {}).textContent || ''")
+        if not word or word == "完成":
+            break
+        page.keyboard.type(word, delay=200)
+        page.wait_for_selector(".word-card", timeout=8000)
+        page.keyboard.press("Space")
+        page.wait_for_timeout(120)
+    page.wait_for_selector(".result", timeout=10000)
+    page.wait_for_function("() => { const b = document.querySelector('[data-best-badge]'); return b && getComputedStyle(b).display !== 'none'; }", timeout=8000)
+    best = page.evaluate("""() => {
+      const badge = document.querySelector('[data-best-badge]');
+      const shown = badge && getComputedStyle(badge).display !== 'none';
+      const anims = badge ? badge.getAnimations().map(a => a.effect.getKeyframes().map(k => k.transform || '').join('|')) : [];
+      return {shown, hasScale: anims.some(k => k.includes('scale')), status: (document.querySelector('[data-save-status]')||{}).textContent};
+    }""")
+    rec("effects.stamp_best", best["shown"] and best["hasScale"], best)
+    page.click(".result-actions .btn:has-text('再来一轮')")
+    page.wait_for_selector(".stage .type-input", timeout=10000)
+    for _ in range(30):
+        word = page.evaluate("() => (document.querySelector('.focus-word') || {}).textContent || ''")
+        if not word or word == "完成":
+            break
+        page.keyboard.type(word, delay=200)
+        page.wait_for_selector(".word-card", timeout=8000)
+        page.keyboard.press("Space")
+        page.wait_for_timeout(120)
+    page.wait_for_selector(".result", timeout=10000)
+    page.wait_for_timeout(500)
+    nonbest = page.evaluate("""() => {
+      const badge = document.querySelector('[data-best-badge]');
+      return {anims: badge ? badge.getAnimations().length : 0,
+              status: (document.querySelector('[data-save-status]')||{}).textContent};
+    }""")
+    rec("effects.stamp_nonbest", nonbest["anims"] == 0, nonbest)
+    page.click(".result-actions .btn:has-text('返回工作台')")
+    page.wait_for_timeout(500)
+
+    # ---- N. reduced motion: no animation nodes, functionality intact
+    rctx = b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    rctx.request.post(BASE + "/api/auth/login", data={"username": USERNAME, "password": PASSWORD})
+    rpage = rctx.new_page()
+    rpage.goto(BASE + "/", wait_until="networkidle")
+    rpage.wait_for_timeout(700)
+    enter_vocab(rpage)
+    word = rpage.evaluate("() => (document.querySelector('.focus-word') || {}).textContent || ''")
+    if word:
+        rpage.keyboard.press(word[0])
+        rpage.wait_for_timeout(120)
+        rpage.keyboard.press("z" if word[0] != "z" else "q")
+        rpage.wait_for_timeout(120)
+    n = rpage.evaluate("""() => ({
+      level: document.documentElement.dataset.motion,
+      inked: document.querySelectorAll('.is-inked').length,
+      rhythmDisplay: getComputedStyle(document.querySelector('.rhythm-line')).display,
+      charAnims: Array.from(document.querySelectorAll('.char')).reduce((s, c) => s + c.getAnimations().length, 0),
+      doneColor: !!document.querySelector('.focus-word .char.done')
+    })""")
+    rec("effects.reduced_v13", n["level"] == "off" and n["charAnims"] == 0 and n["rhythmDisplay"] == "none" and n["doneColor"], n)
+    rctx.close()
+
+
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/chromium-browser", headless=True,
@@ -46,6 +197,9 @@ def main():
         ctx = b.new_context(viewport={"width": 1440, "height": 900})
         login(ctx)
         ctx.request.put(BASE + "/api/prefs", data={"motion": "full", "theme": "light"})
+        # self-contained: count_up needs at least one record (v13_effects clears them later)
+        if ctx.request.get(BASE + "/api/summary").json()["total"]["sessions"] == 0:
+            ctx.request.post(BASE + "/api/records", data={"mode": "daily", "label": "QA seed", "material": "seed", "wpm": 42, "acc": 98, "chars": 210, "errs": 3, "skipped": 0, "secs": 60, "meta": {"kind": "daily", "topic": "education"}})
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
@@ -130,6 +284,9 @@ def main():
         page.screenshot(path=str(SHOTS / "37-effects-result.png"))
         page.click(".result-actions .btn:has-text('返回工作台')")
         page.wait_for_timeout(500)
+
+        # ---------- v1.3 ink / shake / stamp / rhythm contracts J–N
+        v13_effects(page, ctx, b)
 
         # off: no masks, no counters, no lamp visual
         ctx.request.put(BASE + "/api/prefs", data={"motion": "off"})

@@ -53,6 +53,10 @@
   --err-surface: #a13727;
   --on-err: #ffffff;
   --focus-ring: #2c4652;
+  /* v1.3: secondary ink between --ink and --muted; static paper grain (SVG
+     feTurbulence noise, opacity baked at 0.035, <=300 bytes, no external file). */
+  --ink-dim: #5a5347;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
 
   /* elevation — paper lifts, never glass */
   --shadow-1: 0 1px 1px rgba(62, 48, 24, 0.05), 0 6px 18px rgba(62, 48, 24, 0.06);
@@ -129,7 +133,8 @@
   --ink-soft: #cfc5b2;
   --muted: #a3998a;
   --faint: #93897a;
-  --line: #33343b;
+  --ink-dim: #c2b8a6;
+  --line: rgba(51, 52, 59, 0.6);
   --line-strong: #777984;
   --accent: #e0704a;
   --accent-ink: #f0906e;
@@ -157,9 +162,9 @@
   --finger-index-r: #202b37;
   --finger-ring-r: #2b2536;
   --finger-pinky-r: #33242d;
-  --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.28);
-  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.4);
-  --shadow-3: 0 30px 80px rgba(0, 0, 0, 0.55);
+  --shadow-1: 0 1px 1.4px rgba(0, 0, 0, 0.2), 0 8px 25px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 3px 6px rgba(0, 0, 0, 0.24), 0 25px 62px rgba(0, 0, 0, 0.32);
+  --shadow-3: 0 42px 112px rgba(0, 0, 0, 0.45);
 }
 
 /* Motion level "off" is written by JS as 0ms; this covers the pre-hydration

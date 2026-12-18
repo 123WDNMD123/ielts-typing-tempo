@@ -1,5 +1,55 @@
 # 更新记录
 
+## v1.3.0 · 2026-12-18
+
+「纸墨丝滑版」——界面与动效更高级、更丝滑。四个更新点，纯前端改动，无后端 API 与表结构变化；保持零第三方运行时依赖。严守 DESIGN/MOTION 红线（单一动画引擎、只动 transform/opacity、令牌唯一真源、关闭档停 JS 循环、纸墨气质）。
+
+**更新点一 · 消灭等待感（本地优先 + 预取 + 骨架屏）**
+
+- `data.js` 新增按用户 ID 隔离的内存缓存（records/summary/reviewState/keyErrors 各带 fetchedAt），镜像到 sessionStorage（成绩明细只进 sessionStorage，不进 localStorage）；导出 `prefetch/getCached/isStale/hydrateCache/clearCache`；登出清空、切换账号不串数据。
+- `boot()` 不再串行等待 5 个接口：首屏用缓存即时渲染，后台刷新。
+- 各房间本地优先：有缓存立即渲染（`window.__tempoMetrics.renderFromCache`，1440×900 下 0.5–3.5ms），无缓存渲染纸色骨架（opacity 脉动，关闭档静态）；后台刷新只在新数据到达时同层轻量补丁，不整页重绘。
+- 导航预取：精确指针 pointerenter 150ms 触发、离开取消；触屏 pointerdown 即预取；同路由 10s 去重。
+- 契约 A–D（qa/flow.py）：二次进入从缓存渲染 <16ms；预取后切换 0 新请求；缓存→刷新单层且 CLS<0.005；骨架→内容零偏移。
+
+**更新点二 · 共享元素过渡（房间 → 舞台连续变形）**
+
+- `motion.js` 新增 `morph(from, toEl, options)` 与 `cancelMorph()`：复用 flyTo 几何，`.flight--morph` 壳只装色块/边框绝不装文字，代际可打断，关闭档跳过。
+- 素材馆 work-row 点击捕获卡片矩形 → `openSession(config, {fromRect})`；舞台 type-area 从源矩形 morph 到最终位置（420ms），kicker/HUD/foot 落定后 0/80/140ms 错峰淡入。
+- 结算 `.result-wpm` 从 scale(0.9)+opacity 长出到 scale(1)，配合现有计数（sr-only 终值不变）。
+- 返回恢复离开时的 scrollY；刚练过的行「已完成」状态点以 220ms 朱砂落印（scale 0.6→1+opacity）。
+- 契约 E–I（qa/motion.py）：首帧/落定帧与源/目标矩形误差≤2px（实测 0）；壳无文字；50% Esc 300ms 内壳清零无残留；关闭档点击→舞台 <50ms（实测 47.6ms）且壳恒 0；返回 scrollY ±2px（实测 240=240）+已完成标记。
+
+**更新点三 · 打字区落墨、印章与节奏线**
+
+- `typing.js` 新增 `onCharState` 回调（正确/错误字符索引）。
+- 落墨：刚输入字符 `.is-inked` 70ms scale(0.96→1)+opacity（CSS keyframe，animationend 移除）；节流 12/s，任意时刻 is-inked≤1。
+- 错误微颤：当前字符 WAAPI translateX(±2px) 80ms，与 audio.error() 同步；关闭档只染色。
+- 印章仪式（仅刷新个人最佳）：`.result-badge` scale(1.25→1)+box-shadow 短促扩散 220ms+现有三音上行；非最佳保持简洁入场。
+- 节奏呼吸线：`.rhythm-line` 1px，按最近 8 次按键间隔方差呈现 opacity 0.15–0.45、以真实平均间隔为周期 scaleX 呼吸；接入 motion 单一 rAF，暂停/失焦/结算淡出，页面隐藏即停，关闭档 display:none。
+- 契约 J–N（qa/effects_audit.py）：20 字符 is-inked 10–20 次（实测 20）且并发≤1；错误 translateX<100ms（实测 80ms）；最佳 badge 含 scale 动画、非最佳 0；节奏线打字 opacity>0.1、暂停 1s 归 0、隐藏 rAF 停；reduced-motion 下动画节点 0 且功能正常。
+
+**更新点四 · 纸墨材质与深色打磨**
+
+- `tokens.css` 新增 `--paper-grain`（SVG feTurbulence 噪点 data URI ≤300B，opacity 0.035）、`--ink-dim`（浅 #5a5347 / 深 #c2b8a6）；深色 `--line` 透明度降 40%、阴影 blur×1.4 不透明度降低。
+- 纸纹仅用于交互卡片（今日一句卡、hover 的 mode-row、舞台 type-area），静态材质不做全页纸纹。
+- 深色以明度分层（--sheet-raised）替代硬边框；次级正文用 --ink-dim；对比度≥4.5:1。
+- 墨线跟随导航：共享 `.room-ink` 一条，FLIP（translateX+scaleX）在栏目间滑动 260ms 带 4px 过冲（cubic-bezier，非 JS 弹簧），关闭档瞬移；aria-current 语义与焦点顺序不变。
+- 字体层级：≥30px 中文标题 letter-spacing .02em / line-height 1.25；等宽数字 tabular-nums。
+- 契约 O–R（qa/theme.py + a11y.py）：浅/深 color-contrast 0；深色卡片边框透明度更低、阴影 blur≥浅色×1.3；墨线恒 1 节点、几何误差≤1px、260ms 后动画 0；纸纹仅在交互卡片、静态无 feTurbulence 重绘。
+
+**质量**
+
+- ECS 隔离回归全绿：smoke 12、flow 15、motion 14、a11y 13、share 3、theme 4、settings 6、effects 14；mobile 矩阵 261/261（v1.2 零回归）。契约 A–R 全部通过。
+- Lighthouse 移动端 97/100/100/100（CLS 0.005、TBT 0、LCP 2.58s）。
+- 无浏览器门禁：test_core 33、test_api 20、api_inproc 66、audit、esprima/node --check 21 全过。
+
+**已知限制**
+
+- LCP 由 v1.2 的 2.47s 微升至 2.58s（纸纹 SVG 解码），性能分仍 97；后续可将纸纹改为预解码纹理进一步优化。
+- 真机人工项（iOS/Android 键盘、TTS、旋转、200% 字体、读屏、真机 Lighthouse/fps）仍待所有者设备配合（沿用 v1.2 D6）。
+- 无 HTTPS（无域名）：系统分享/剪贴板受限，分享降级为下载+提示。
+
 ## v1.2.0 · 2026-12-18
 
 移动端适配版本（PLAN-v1.2-mobile，所有者已确认 D1–D4）。纯前端改动，无后端 API 与表结构变化；保持零第三方运行时依赖。

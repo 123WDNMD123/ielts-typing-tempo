@@ -49,6 +49,7 @@ export class TypingEngine {
     this._onWord = opts.onWord || null;
     this._onFinish = opts.onFinish || null;
     this._onKey = opts.onKey || null;
+    this._onCharState = opts.onCharState || null;
     this._buildTextStatus();
   }
 
@@ -195,6 +196,7 @@ export class TypingEngine {
       this.correct += 1;
       this.keystrokes += 1;
       this._sound(key, true);
+      if (this._onCharState) this._onCharState({ ok: true, index: this.pos - 1, wordIndex: this.wordIndex, mode: "words" });
       if (this.pos >= target.length) {
         this.wordErrors.forEach((w) => this.mistakeWords.add(w));
         this.wordErrors.clear();
@@ -217,6 +219,7 @@ export class TypingEngine {
     this.keystrokes += 1;
     this.wordErrors.add(this.currentWord);
     this._sound(key, false);
+    if (this._onCharState) this._onCharState({ ok: false, index: this.pos, wordIndex: this.wordIndex, mode: "words" });
     this._notify();
     return "error";
   }
@@ -248,6 +251,7 @@ export class TypingEngine {
       this.correct += 1;
       this.keystrokes += 1;
       this._sound(key, true);
+      if (this._onCharState) this._onCharState({ ok: true, index: this.pos - 1, mode: "text" });
       if (this.pos >= this.text.length) {
         this.finish("complete");
         return "done";
@@ -258,6 +262,7 @@ export class TypingEngine {
     this.errors += 1;
     this.keystrokes += 1;
     this._sound(key, false);
+    if (this._onCharState) this._onCharState({ ok: false, index: this.pos, mode: "text" });
     this._notify();
     return "error";
   }

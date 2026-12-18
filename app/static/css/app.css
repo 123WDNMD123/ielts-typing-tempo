@@ -1895,3 +1895,118 @@ html[data-keyboard="open"] .session-foot {
 [data-lamp] > *:not(.paper-lamp) { position: relative; z-index: 1; }
 [data-motion="off"] .paper-lamp { display: none; }
 @media (prefers-reduced-motion: reduce) { .paper-lamp { display: none; } }
+
+/* ==========================================================================
+   v1.3 · skeleton placeholders (local-first loading)
+   Paper-toned bars with a single soft opacity pulse — no layout animation, no
+   blur, no gradient soup.  Static under the off level / reduced motion.
+   ========================================================================== */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper-deep);
+  border-radius: var(--r-sm);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--line);
+  opacity: 0.2;
+  animation: skeleton-pulse 1.6s var(--ease) infinite;
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.16; }
+  50% { opacity: 0.4; }
+}
+.skeleton--title { height: 40px; width: 56%; margin: 8px 0 16px; }
+.skeleton--lede { height: 16px; width: 82%; margin-bottom: 30px; }
+.skeleton-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 24px; }
+.skeleton-grid--quad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skeleton--card { height: 168px; }
+.skeleton--panel { height: 220px; }
+[data-motion="off"] .skeleton::after { animation: none; opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; opacity: 0.3; } }
+@media (max-width: 620px) {
+  .skeleton-grid, .skeleton-grid--quad { grid-template-columns: 1fr; }
+  .skeleton--card { height: 140px; }
+}
+
+/* ==========================================================================
+   v1.3 · paper-ink silk — shared-element morph, ink feedback, material, dark
+   Only transform/opacity are animated (the stamp's brief box-shadow bloom is
+   the one deliberate exception).  No glass, no blur animation, no parallax.
+   ========================================================================== */
+
+/* shared-element flight skin: same paper as the typing surface, rectilinear */
+.flight--morph {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  box-shadow: var(--shadow-2);
+}
+
+/* return "stamp": the just-practised row's done dot lands like a seal */
+.status-dot.stamp-in { animation: stamp-land 220ms var(--ease-out); }
+@keyframes stamp-land {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ink drop: the single character just typed settles (scale 0.96 -> 1 + opacity) */
+.char.is-inked,
+.type-text span.is-inked { animation: ink-settle 70ms var(--ease-out); }
+@keyframes ink-settle {
+  0% { transform: scale(0.96); opacity: 0.55; }
+  100% { transform: scale(1); opacity: 1; }
+}
+[data-motion="off"] .char.is-inked,
+[data-motion="off"] .type-text span.is-inked { animation: none; }
+
+/* rhythm breathing line: 1px, full typing width, transform/opacity only */
+.rhythm-line {
+  height: 1px;
+  width: 100%;
+  margin-top: 10px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-motion="off"] .rhythm-line { display: none; }
+
+/* shared nav ink underline: one FLIP-driven bar sliding between room tabs */
+.rooms { position: relative; }
+.room-ink {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: translateX(var(--ink-x, 0px)) scaleX(var(--ink-w, 0));
+  pointer-events: none;
+}
+[data-motion="off"] .room-ink { transition: none; }
+.room-tab[aria-current="page"]::after { display: none; }
+
+/* paper grain: static material on interactive cards only (never full-page) */
+.sentence-sheet { background-image: var(--paper-grain); }
+.type-area { background-image: var(--paper-grain); }
+@media (hover: hover) and (pointer: fine) {
+  .mode-row:hover { background-image: var(--paper-grain); }
+}
+
+/* typography refinement: large CJK titles breathe a little */
+.room-title { letter-spacing: 0.02em; line-height: 1.25; }
+
+/* dark mode: separation by luminance, not hard borders; dim secondary ink */
+[data-theme="dark"] .panel { background: var(--sheet); border-color: var(--line); }
+[data-theme="dark"] .sheet,
+[data-theme="dark"] .dialog { background: var(--sheet-raised); }
+[data-theme="dark"] .room-lede,
+[data-theme="dark"] .mode-desc,
+[data-theme="dark"] .work-sub,
+[data-theme="dark"] .path-sub { color: var(--ink-dim); }

@@ -43,6 +43,68 @@ def scan(page, name, errors):
     rec("a11y." + name, not severe, {"serious": severe[:6], "all": [v["id"] for v in data]})
 
 
+def v13_material(page):
+    """v1.3 contracts Q (shared nav ink) and R (paper grain on interactive cards)."""
+    # Q. one .room-ink node, geometry matches the active tab, animations settle
+    rooms = ["今日", "训练", "素材", "回想", "手记"]
+    q_ok = True
+    q_samples = []
+    for i in range(10):
+        page.click(".rooms button:has-text('%s')" % rooms[i % len(rooms)])
+        page.wait_for_timeout(330)
+        m = page.evaluate("""() => {
+          const inks = document.querySelectorAll('.room-ink');
+          const ink = inks[0];
+          const active = document.querySelector('.rooms .room-tab[aria-current="page"]');
+          if (!ink || !active) return {count: inks.length};
+          const ir = ink.getBoundingClientRect();
+          const ar = active.getBoundingClientRect();
+          return {count: inks.length, dx: Math.abs(ir.left - ar.left), dw: Math.abs(ir.width - ar.width), anims: ink.getAnimations().length};
+        }""")
+        q_samples.append(m)
+        if m.get("count") != 1 or m.get("dx", 99) > 1 or m.get("dw", 99) > 1 or m.get("anims", 1) != 0:
+            q_ok = False
+    rec("a11y.room_ink", q_ok, {"samples": q_samples[:3], "ok": q_ok})
+
+    # R. grain only on interactive cards; static page has no feTurbulence repaint
+    page.click(".rooms button:has-text('今日')")
+    page.wait_for_timeout(450)
+    today = page.evaluate("""() => ({
+      sentence: getComputedStyle(document.querySelector('.sentence-sheet')).backgroundImage,
+      plain: getComputedStyle(document.querySelector('.today-side .panel')).backgroundImage
+    })""")
+    page.click(".rooms button:has-text('训练')")
+    page.wait_for_timeout(450)
+    page.hover(".mode-row:first-child")
+    page.wait_for_timeout(220)
+    mode_bg = page.evaluate("() => getComputedStyle(document.querySelector('.mode-row:first-child')).backgroundImage")
+    page.click(".mode-row:first-child")
+    page.wait_for_selector(".dialog.open")
+    page.click(".dialog .btn--primary")
+    page.wait_for_selector(".stage .type-input", timeout=10000)
+    page.wait_for_timeout(300)
+    type_bg = page.evaluate("() => getComputedStyle(document.querySelector('.type-area')).backgroundImage")
+    page.evaluate("""() => {
+      window.__lt13 = [];
+      if (window.__po13) try { window.__po13.disconnect(); } catch (e) {}
+      window.__po13 = new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt13.push(e.duration); });
+      try { window.__po13.observe({type: 'longtask', buffered: false}); } catch (e) {}
+    }""")
+    page.wait_for_timeout(700)
+    lt = page.evaluate("() => window.__lt13 || []")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    if page.locator(".dialog .btn--danger").count():
+        page.click(".dialog .btn--danger")
+    page.wait_for_timeout(400)
+    svg = "data:image/svg+xml"
+    r_ok = (svg in today["sentence"] and today["plain"] == "none"
+            and svg in mode_bg and svg in type_bg and not lt)
+    rec("a11y.grain", r_ok, {"today": today, "modeHover": mode_bg[:40], "typeArea": type_bg[:40], "longTasks": lt})
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -100,6 +162,9 @@ def main():
         }""")
         skip = page.evaluate("() => !!document.querySelector('.skip-link')")
         rec("a11y.focus_order", len(order) >= 6 and skip and order[0].startswith("回到今日"), {"first": order, "skipLink": skip})
+
+        # v1.3 material contracts Q (nav ink) + R (paper grain)
+        v13_material(page)
 
         # logged-out auth dialog contrast/structure
         page.evaluate("() => fetch('/api/auth/logout', {method:'POST'})")

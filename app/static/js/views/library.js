@@ -29,13 +29,26 @@ function practicedSets() {
   return { batches, expressions };
 }
 
-function start(config, ctx) {
+function start(config, ctx, opts) {
   if (!isLoggedIn()) {
     toast("登录后才能开始练习", "err");
     openAuth("login");
     return;
   }
-  openSession(config).then(() => ctx.refresh());
+  openSession(config, opts).then(() => { ctx.refresh(); stampPracticed(config); });
+}
+
+/* v1.3 return continuity: the just-practised row's done dot lands like a seal
+   (220ms scale 0.6 -> 1 + opacity, CSS .stamp-in).  Runs after ctx.refresh(). */
+function stampPracticed(config) {
+  const id = (config.batch && config.batch.id) || (config.expression && config.expression.id);
+  if (!id) return;
+  const row = document.querySelector('[data-work-id="' + id + '"]');
+  if (!row) return;
+  const dot = row.querySelector(".status-dot.done");
+  if (!dot) return;
+  dot.classList.add("stamp-in");
+  dot.addEventListener("animationend", () => dot.classList.remove("stamp-in"), { once: true });
 }
 
 export function renderLibrary(ctx) {
@@ -152,7 +165,8 @@ function renderCourses(ctx) {
         el("span", { class: "work-actions" },
           el("span", { class: "chip chip--ghost", text: finished ? "再练一次" : "开练" }),
           el("span", { class: "mode-go" }, icon("arrowRight"))));
-      row.addEventListener("click", () => openBatch(batch, ctx));
+      row.setAttribute("data-work-id", batch.id);
+      row.addEventListener("click", () => openBatch(batch, ctx, row.getBoundingClientRect()));
       list.appendChild(row);
     }
   }
@@ -160,7 +174,7 @@ function renderCourses(ctx) {
   return wrap;
 }
 
-function openBatch(batch, ctx) {
+function openBatch(batch, ctx, fromRect) {
   const body = el("div", { class: "detail-sheet" });
   body.appendChild(el("div", { class: "detail-meta" },
     el("span", { class: "chip", text: batch.meta }),
@@ -182,7 +196,7 @@ function openBatch(batch, ctx) {
   });
   startBtn.addEventListener("click", () => {
     dialog.close(true);
-    start({ kind: "course", batch }, ctx);
+    start({ kind: "course", batch }, ctx, { fromRect });
   });
 }
 
@@ -242,7 +256,8 @@ function renderCorpus(ctx) {
         el("span", { class: "work-actions" },
           el("span", { class: "chip chip--ghost", text: "开练" }),
           el("span", { class: "mode-go" }, icon("arrowRight"))));
-      row.addEventListener("click", () => start({ kind: "corpus", expression: expr }, ctx));
+      row.setAttribute("data-work-id", expr.id);
+      row.addEventListener("click", () => start({ kind: "corpus", expression: expr }, ctx, { fromRect: row.getBoundingClientRect() }));
       list.appendChild(row);
     });
   }

@@ -46,6 +46,125 @@ def layer_state(page):
     }""")
 
 
+def type_words(page):
+    for _ in range(80):
+        if page.locator(".result").count():
+            return
+        word = page.evaluate("() => (document.querySelector('.focus-word') || {}).textContent || ''")
+        if not word or word == "完成":
+            page.wait_for_timeout(150)
+            continue
+        page.keyboard.type(word, delay=180)
+        page.wait_for_timeout(130)
+        if page.locator(".word-card").count():
+            page.keyboard.press("Space")
+            page.wait_for_timeout(130)
+    page.wait_for_selector(".result", timeout=10000)
+
+
+def morph_check(page, ctx):
+    """v1.3 contracts E–I: library -> stage shared-element morph."""
+    page.click(".rooms button:has-text('素材')")
+    page.wait_for_timeout(500)
+    page.click("button[role=tab]:has-text('雅思语料')")
+    page.wait_for_timeout(500)
+
+    # E + F: first frame matches source card, landed frame matches type-area,
+    # shell carries no text.  Sample the flight rect every frame.
+    src = page.evaluate("() => { const r = document.querySelector('.work-row').getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; }")
+    page.evaluate("""() => {
+      window.__fs = []; window.__sampling = true;
+      (function s() {
+        const f = document.querySelector('.flight--morph');
+        if (f) { const r = f.getBoundingClientRect(); window.__fs.push({x: r.x, y: r.y, w: r.width, h: r.height, tx: f.textContent}); }
+        if (window.__sampling) requestAnimationFrame(s);
+      })();
+    }""")
+    page.click(".work-row")
+    page.wait_for_selector(".stage .type-input", timeout=10000)
+    page.wait_for_timeout(650)
+    page.evaluate("() => { window.__sampling = false; }")
+    d = page.evaluate("""() => {
+      const ta = document.querySelector('.type-area').getBoundingClientRect();
+      const fs = window.__fs;
+      return {first: fs[0] || null, last: fs[fs.length - 1] || null, count: fs.length,
+              ta: {x: ta.x, y: ta.y, w: ta.width, h: ta.height},
+              anyText: fs.some(s => s.tx && s.tx.length)};
+    }""")
+    def err(a, b):
+        return max(abs(a["x"] - b["x"]), abs(a["y"] - b["y"]), abs(a["w"] - b["w"]), abs(a["h"] - b["h"]))
+    first_err = err(d["first"], src) if d["first"] else 999
+    last_err = err(d["last"], d["ta"]) if d["last"] else 999
+    rec("morph.first_frame", d["count"] >= 2 and first_err <= 2, {"src": src, "first": d["first"], "err": first_err, "frames": d["count"]})
+    rec("morph.landed_frame", last_err <= 2, {"ta": d["ta"], "last": d["last"], "err": last_err})
+    rec("morph.no_text", not d["anyText"], {"anyText": d["anyText"]})
+
+    # G: Esc mid-morph clears the shell within 300ms, no residual geometry anim
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    if page.locator(".dialog.open").count():
+        page.click(".dialog .btn--danger")
+    page.wait_for_timeout(400)
+    page.click(".rooms button:has-text('素材')")
+    page.wait_for_timeout(400)
+    page.click("button[role=tab]:has-text('雅思语料')")
+    page.wait_for_timeout(400)
+    page.click(".work-row")
+    page.wait_for_timeout(210)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(320)
+    g = page.evaluate("""() => ({
+      flight: document.querySelectorAll('.flight').length,
+      flightAnims: document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.classList && a.effect.target.classList.contains('flight')).length
+    })""")
+    rec("morph.interrupt", g["flight"] == 0 and g["flightAnims"] == 0, g)
+    if page.locator(".dialog.open").count():
+        page.click(".dialog .btn--danger")
+    page.wait_for_timeout(300)
+
+    # H: off level — stage visible <50ms from click, flight never appears
+    ctx.request.put(BASE + "/api/prefs", data={"motion": "off"})
+    page.reload(wait_until="networkidle")
+    page.wait_for_timeout(700)
+    page.click(".rooms button:has-text('素材')")
+    page.wait_for_timeout(400)
+    page.click("button[role=tab]:has-text('雅思语料')")
+    page.wait_for_timeout(400)
+    h = page.evaluate("""() => {
+      const t0 = performance.now();
+      document.querySelector('.work-row').click();
+      return {dt: performance.now() - t0, stage: !!document.querySelector('.stage'), flight: document.querySelectorAll('.flight').length};
+    }""")
+    rec("morph.off", h["stage"] and h["dt"] < 50 and h["flight"] == 0, h)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    if page.locator(".dialog.open").count():
+        page.click(".dialog .btn--danger")
+    page.wait_for_timeout(300)
+    ctx.request.put(BASE + "/api/prefs", data={"motion": "full"})
+    page.reload(wait_until="networkidle")
+    page.wait_for_timeout(700)
+
+    # I: return restores scrollY (+-2px) and the practised row shows a done mark
+    page.click(".rooms button:has-text('素材')")
+    page.wait_for_timeout(500)
+    page.evaluate("() => window.scrollTo(0, 240)")
+    page.wait_for_timeout(200)
+    y0 = page.evaluate("() => window.scrollY")
+    page.click(".work-row")
+    page.wait_for_selector(".dialog.open")
+    page.click(".dialog .btn--primary")
+    page.wait_for_selector(".stage .type-input", timeout=10000)
+    type_words(page)
+    page.click(".result-actions .btn:has-text('返回工作台')")
+    page.wait_for_timeout(700)
+    i = page.evaluate("""() => ({
+      y: window.scrollY,
+      done: !!document.querySelector('.work-row .status-dot.done')
+    })""")
+    rec("morph.return_scroll", abs(i["y"] - y0) <= 2 and i["done"], {"y0": y0, **i})
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -123,6 +242,9 @@ def main():
         rec("motion.settings_flight", ok, {"geometry": geo, "settled": settled, "seam": seam})
         page.click(".sheet-head .icon-btn")
         page.wait_for_timeout(500)
+
+        # ---------- v1.3 shared-element morph contracts E–I
+        morph_check(page, ctx)
 
         # ---------- focus mode geometry + active element
         page.click(".rooms button:has-text('训练')")
